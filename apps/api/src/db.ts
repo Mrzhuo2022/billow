@@ -1,0 +1,64 @@
+import { Pool } from "pg";
+
+const connectionString = process.env.DATABASE_URL;
+
+if (!connectionString) {
+  throw new Error("DATABASE_URL environment variable is required to start the API");
+}
+
+export const pool = new Pool({
+  connectionString,
+  ssl: connectionString.includes("sslmode=require") ? { rejectUnauthorized: false } : undefined,
+});
+
+export type SubscriptionRow = {
+  id: string;
+  user_id: string;
+  name: string;
+  category: string;
+  icon: string | null;
+  amount: string;
+  currency: string;
+  renewal_type: string;
+  next_renewal_at: string | null;
+  essential: boolean;
+  status: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export const subscriptionColumns = [
+  "id",
+  "user_id",
+  "name",
+  "category",
+  "icon",
+  "amount",
+  "currency",
+  "renewal_type",
+  "next_renewal_at",
+  "essential",
+  "status",
+  "created_at",
+  "updated_at",
+].join(", ");
+
+export type ReminderRuleRow = {
+  id: string;
+  subscription_id: string;
+  lead_time_days: number;
+  channels: string[];
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export const reminderRuleColumns = [
+  "id",
+  "subscription_id",
+  "lead_time_days",
+  "channels",
+  "active",
+  "created_at",
+  "updated_at",
+].join(", ");

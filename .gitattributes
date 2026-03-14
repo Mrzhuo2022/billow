@@ -1,0 +1,18 @@
+# Normalize text files to LF in repo; Git will handle platform-specific working tree
+* text=auto eol=lf
+
+# Treat common binary types as binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+
+# Keep lockfiles as text but with stable LF
+pnpm-lock.yaml text eol=lf

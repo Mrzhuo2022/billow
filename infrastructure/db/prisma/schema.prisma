@@ -1,0 +1,139 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// 简化的订阅分类
+enum SubscriptionCategory {
+  work        // 工作类
+  ops         // 运维类
+  finance     // 金融类
+  growth      // 增长类
+  media       // 媒体类
+  ai          // AI 与机器学习
+  personal    // 个人类
+  education   // 教育类
+  custom      // 自定义
+  other       // 其他
+}
+
+// 续费周期类型
+enum RenewalType {
+  monthly     // 月付
+  quarterly   // 季付
+  semiannual  // 半年付
+  annual      // 年付
+  custom      // 自定义
+}
+
+// 认证用户表
+model AuthUser {
+  id            String         @id @default(cuid())
+  name          String?
+  email         String         @unique
+  emailVerified Boolean        @default(false)
+  image         String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  sessions      AuthSession[]
+  accounts      AuthAccount[]
+  subscriptions Subscription[]
+
+  @@map("auth_users")
+}
+
+// 认证会话表
+model AuthSession {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("auth_sessions")
+}
+
+// 认证账号表
+model AuthAccount {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  AuthUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([providerId, accountId])
+  @@map("auth_accounts")
+}
+
+// 认证验证表
+model AuthVerification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("auth_verifications")
+}
+
+// 订阅信息表 - 核心表
+model Subscription {
+  id                  String               @id @default(uuid())
+  userId              String               @map("user_id")
+  name                String               // 订阅名称
+  category            SubscriptionCategory // 分类
+  icon                String?              // 图标标识
+  amount              Float                // 金额
+  currency            String               @default("CNY") @db.Char(3) // 货币
+  renewalType         RenewalType          @map("renewal_type") // 续费类型
+  nextRenewalAt       DateTime?            @map("next_renewal_at") // 下次续费日期
+  essential           Boolean              @default(false) // 是否必需
+  autoRenewal         Boolean              @default(false) @map("auto_renewal") // 是否自动续费
+  isPaid              Boolean              @default(false) @map("is_paid") // 当前周期是否已续费
+  status              String               @default("active") // 订阅状态
+  reminderLeadTimeDays Int?                @map("reminder_lead_time_days") // 提醒提前天数
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+
+  user AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reminderRules ReminderRule[]
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@index([nextRenewalAt])
+  @@map("subscriptions")
+}
+
+// 提醒规则表
+model ReminderRule {
+  id              String       @id @default(uuid())
+  subscriptionId  String       @map("subscription_id")
+  leadTimeDays    Int          @default(3) @map("lead_time_days")
+  channels        String[]     @default(["push"])
+  active          Boolean      @default(true)
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, leadTimeDays])
+  @@map("reminder_rules")
+}

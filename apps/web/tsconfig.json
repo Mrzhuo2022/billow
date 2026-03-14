@@ -1,0 +1,40 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "preserve",
+    "module": "ESNext",
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "moduleResolution": "Bundler",
+    "allowJs": false,
+    "noEmit": true,
+    "incremental": true,
+    "tsBuildInfoFile": "./.tsbuildinfo",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./*"],
+      "@billow/types": ["../../packages/types/src"],
+      "@billow/types/*": ["../../packages/types/src/*"],
+      "@billow/api-client": ["../../packages/api-client/src"],
+      "@billow/api-client/*": ["../../packages/api-client/src/*"],
+      "@billow/i18n": ["../../packages/i18n/src"],
+      "@billow/i18n/*": ["../../packages/i18n/src/*"],
+      "@billow/utils": ["../../packages/utils/src"],
+      "@billow/utils/*": ["../../packages/utils/src/*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "app/**/*.ts",
+    "app/**/*.tsx",
+  "lib/**/*.ts",
+  "lib/**/*.tsx",
+  "hooks/**/*.ts",
+  "hooks/**/*.tsx",
+    "components/**/*.ts",
+    "components/**/*.tsx",
+    "tests/**/*.ts",
+    "i18n/**/*.ts",
+    "i18n/**/*.json"
+  ],
+  "exclude": ["node_modules"]
+}

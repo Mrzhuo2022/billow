@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "lib": ["ES2022"],
+    "moduleResolution": "Bundler",
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "jsx": "preserve",
+    "types": [],
+    "baseUrl": ".",
+    "paths": {
+      "@billow/types": ["packages/types/src"],
+      "@billow/types/*": ["packages/types/src/*"],
+      "@billow/api-client": ["packages/api-client/src"],
+      "@billow/api-client/*": ["packages/api-client/src/*"],
+      "@billow/i18n": ["packages/i18n/src"],
+      "@billow/i18n/*": ["packages/i18n/src/*"],
+      "@billow/utils": ["packages/utils/src"],
+      "@billow/utils/*": ["packages/utils/src/*"]
+    }
+  },
+  "exclude": ["node_modules", "dist", "build"]
+}

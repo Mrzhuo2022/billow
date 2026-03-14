@@ -1,0 +1,43 @@
+{
+  "name": "@billow/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/server.js",
+  "types": "dist/server.d.ts",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsup src/server.ts --format esm,cjs --dts --out-dir dist",
+    "start": "node dist/server.js",
+    "lint": "pnpm -C ../.. exec eslint \"apps/api/src/**/*.{ts,tsx}\" \"apps/api/tests/**/*.{ts,tsx}\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -C ../.. exec tsc --noEmit -p apps/api/tsconfig.json"
+  },
+  "dependencies": {
+    "@fastify/cors": "^8.5.0",
+    "@fastify/helmet": "^11.1.1",
+    "@fastify/sensible": "^5.6.0",
+    "@prisma/client": "^7.5.0",
+    "dotenv": "^16.4.5",
+    "fastify": "^4.27.2",
+    "fastify-plugin": "^4.5.1",
+    "pg": "^8.13.1",
+    "pino": "^9.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.0",
+    "@types/pg": "^8.11.6",
+    "eslint": "^9.12.0",
+    "prisma": "^7.5.0",
+    "tsup": "^8.1.0",
+    "tsx": "^4.7.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.0",
+    "yaml": "^2.6.0"
+  },
+  "prisma": {
+    "schema": "../../infrastructure/db/prisma/schema.prisma",
+    "seed": "tsx ../../infrastructure/db/prisma/seed.ts"
+  }
+}
