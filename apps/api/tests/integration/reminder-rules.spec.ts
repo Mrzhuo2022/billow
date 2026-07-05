@@ -1,20 +1,24 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import { buildServer, type AppInstance } from "../../src/server";
+import { cleanupAuthFixture, createAuthFixture } from "../helpers/auth";
 
 describe("Reminder rule lifecycle", () => {
   const suffix = `-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   let app: AppInstance;
+  let auth: { userId: string; authHeaders: { authorization: string } };
   let subscriptionId: string;
   let reminderRuleId: string;
 
   beforeAll(async () => {
     app = buildServer();
     await app.ready();
+    auth = await createAuthFixture("reminder");
 
     const subscriptionResponse = await app.inject({
       method: "POST",
       url: "/subscriptions",
+      headers: auth.authHeaders,
       payload: {
         name: `Linear${suffix}`,
         category: "work",
@@ -32,12 +36,14 @@ describe("Reminder rule lifecycle", () => {
 
   afterAll(async () => {
     await app.close();
+    await cleanupAuthFixture(auth.userId);
   });
 
   test("creates, reads, and deletes reminder rules", async () => {
     const createResponse = await app.inject({
       method: "POST",
       url: "/reminder-rules",
+      headers: auth.authHeaders,
       payload: {
         subscriptionId,
         leadTimeDays: 5,
@@ -53,6 +59,7 @@ describe("Reminder rule lifecycle", () => {
     const listResponse = await app.inject({
       method: "GET",
       url: `/reminder-rules?subscriptionId=${subscriptionId}`,
+      headers: auth.authHeaders,
     });
 
     expect(listResponse.statusCode).toBe(200);
@@ -66,12 +73,14 @@ describe("Reminder rule lifecycle", () => {
     const deleteResponse = await app.inject({
       method: "DELETE",
       url: `/reminder-rules/${reminderRuleId}`,
+      headers: auth.authHeaders,
     });
     expect(deleteResponse.statusCode).toBe(204);
 
     const emptyResponse = await app.inject({
       method: "GET",
       url: `/reminder-rules?subscriptionId=${subscriptionId}`,
+      headers: auth.authHeaders,
     });
     expect(emptyResponse.statusCode).toBe(200);
     const emptyPayload = emptyResponse.json() as { data: unknown[] };

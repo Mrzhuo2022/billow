@@ -22,6 +22,9 @@ export type SubscriptionRow = {
   renewal_type: string;
   next_renewal_at: string | null;
   essential: boolean;
+  auto_renewal: boolean;
+  is_paid: boolean;
+  reminder_lead_time_days: number | null;
   status: string;
   created_at: string;
   updated_at: string;
@@ -38,6 +41,9 @@ export const subscriptionColumns = [
   "renewal_type",
   "next_renewal_at",
   "essential",
+  "auto_renewal",
+  "is_paid",
+  "reminder_lead_time_days",
   "status",
   "created_at",
   "updated_at",

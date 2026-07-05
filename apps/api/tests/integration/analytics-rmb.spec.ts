@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 import { buildServer, type AppInstance } from '../../src/server';
+import { cleanupAuthFixture, createAuthFixture } from '../helpers/auth';
 
 type CurrencyRateSnapshot = {
   base: string;
@@ -10,6 +11,7 @@ type CurrencyRateSnapshot = {
 describe('Analytics RMB normalization', () => {
   const suffix = `-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   let app: AppInstance;
+  let auth: { userId: string; authHeaders: { authorization: string } };
   const fxRates: CurrencyRateSnapshot = {
     base: 'CNY',
     rates: {
@@ -21,6 +23,7 @@ describe('Analytics RMB normalization', () => {
 
   beforeAll(async () => {
     app = buildServer();
+    auth = await createAuthFixture('analytics');
 
     if ('decorate' in app && typeof app.decorate === 'function') {
       app.decorate('testingFxRates', fxRates);
@@ -34,6 +37,7 @@ describe('Analytics RMB normalization', () => {
 
   afterAll(async () => {
     await app.close();
+    await cleanupAuthFixture(auth.userId);
   });
 
   test('aggregates mixed currencies into RMB totals and category breakdowns', async () => {
@@ -68,6 +72,7 @@ describe('Analytics RMB normalization', () => {
       const response = await app.inject({
         method: 'POST',
         url: '/subscriptions',
+        headers: auth.authHeaders,
         payload,
       });
 
@@ -77,6 +82,7 @@ describe('Analytics RMB normalization', () => {
     const summaryResponse = await app.inject({
       method: 'GET',
       url: '/analytics/summary',
+      headers: auth.authHeaders,
       query: {
         period: 'monthly',
       },
@@ -85,9 +91,12 @@ describe('Analytics RMB normalization', () => {
     expect(summaryResponse.statusCode).toBe(200);
 
     const summary = summaryResponse.json() as {
-      period: { start: string; end: string };
-      totals: { totalMinor: number };
-      breakdown: Array<{ category: string; amountMinor: number }>;
+      totalMonthly: number;
+      totalYearly: number;
+      activeCount: number;
+      essentialCount: number;
+      byCategory: Record<string, { count: number; total: number }>;
+      byCurrency: Record<string, { count: number; total: number }>;
     };
 
     const expectedTotalMinor =
@@ -95,20 +104,32 @@ describe('Analytics RMB normalization', () => {
       Math.round(subscriptions[1].amount * fxRates.rates.CNY * 100) +
       Math.round(subscriptions[2].amount * fxRates.rates.EUR * 100);
 
-    expect(summary.totals.totalMinor).toBe(expectedTotalMinor);
-    expect(new Date(summary.period.start).getTime()).not.toBeNaN();
-    expect(new Date(summary.period.end).getTime()).not.toBeNaN();
+    // All three subscriptions default to status: 'active', so activeCount is 3.
+    expect(summary.activeCount).toBe(3);
+    expect(summary.essentialCount).toBe(2);
 
-    const breakdownByCategory = Object.fromEntries(
-      summary.breakdown.map((entry) => [entry.category, entry.amountMinor]),
-    );
+    expect(summary.totalMonthly).toBe(expectedTotalMinor);
+    expect(summary.totalYearly).toBe(expectedTotalMinor * 12);
 
-    const expectedSaasMinor =
+    const expectedWorkMinor =
       Math.round(subscriptions[0].amount * fxRates.rates.USD * 100) +
       Math.round(subscriptions[2].amount * fxRates.rates.EUR * 100);
-    const expectedMembershipMinor = Math.round(subscriptions[1].amount * fxRates.rates.CNY * 100);
+    const expectedMediaMinor = Math.round(subscriptions[1].amount * fxRates.rates.CNY * 100);
 
-    expect(breakdownByCategory['work']).toBe(expectedSaasMinor);
-    expect(breakdownByCategory['media']).toBe(expectedMembershipMinor);
+    expect(summary.byCategory['work']).toEqual({ count: 2, total: expectedWorkMinor });
+    expect(summary.byCategory['media']).toEqual({ count: 1, total: expectedMediaMinor });
+
+    expect(summary.byCurrency['USD']).toEqual({
+      count: 1,
+      total: Math.round(subscriptions[0].amount * fxRates.rates.USD * 100),
+    });
+    expect(summary.byCurrency['CNY']).toEqual({
+      count: 1,
+      total: Math.round(subscriptions[1].amount * fxRates.rates.CNY * 100),
+    });
+    expect(summary.byCurrency['EUR']).toEqual({
+      count: 1,
+      total: Math.round(subscriptions[2].amount * fxRates.rates.EUR * 100),
+    });
   });
 });

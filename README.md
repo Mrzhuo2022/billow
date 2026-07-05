@@ -2,16 +2,6 @@
 
 <div align="center">
 
-<img src="https://img.shields.io/badge/version-0.1.0-blue" alt="version" />
-<img src="https://img.shields.io/badge/license-MIT-green" alt="license" />
-<img src="https://img.shields.io/badge/pnpm-monorepo-orange" alt="monorepo" />
-
-**Subscription Tracker** — Web & Mobile
-
-[Next.js](https://nextjs.org/) · [Expo](https://expo.dev/) · [Fastify](https://fastify.dev/) · [Prisma](https://www.prisma.io/) · [Neon](https://neon.tech/)
-
-</div>
-
 ---
 
 ## Overview
@@ -20,16 +10,16 @@ Billow is a full-stack subscription management app with **Web** and **Mobile** c
 
 ### Features
 
-| Feature | Description |
-|---------|-------------|
-| 📊 **Dashboard** | At-a-glance summary of active subscriptions and monthly spend |
-| 💰 **Multi-currency** | CNY, USD, EUR, GBP, JPY, HKD — auto-converted for unified totals |
-| 🔔 **Renewal reminders** | Configurable lead-time alerts via push notifications |
-| 📱 **Cross-platform sync** | Web and mobile share real-time data through a single API |
-| 🏷️ **Categories** | 10 built-in categories (Work, DevOps, Finance, Media, AI, etc.) |
-| 🌙 **Dark mode** | System / light / dark theme on both platforms |
-| 🌐 **i18n** | English and Simplified Chinese |
-| 📈 **Analytics** | Donut charts, spending trends, category breakdown |
+| Feature                         | Description                                                       |
+| ------------------------------- | ----------------------------------------------------------------- |
+| 📊**Dashboard**           | At-a-glance summary of active subscriptions and monthly spend     |
+| 💰**Multi-currency**      | CNY, USD, EUR, GBP, JPY, HKD — auto-converted for unified totals |
+| 🔔**Renewal reminders**   | Configurable lead-time alerts via push notifications              |
+| 📱**Cross-platform sync** | Web and mobile share real-time data through a single API          |
+| 🏷️**Categories**        | 10 built-in categories (Work, DevOps, Finance, Media, AI, etc.)   |
+| 🌙**Dark mode**           | System / light / dark theme on both platforms                     |
+| 🌐**i18n**                | English and Simplified Chinese                                    |
+| 📈**Analytics**           | Donut charts, spending trends, category breakdown                 |
 
 ---
 
@@ -59,14 +49,14 @@ Authentication is handled by **Better Auth** running inside the Web app, proxied
 
 ## Tech Stack
 
-| Layer | Web | Mobile | API |
-|-------|-----|--------|-----|
-| Framework | Next.js 14 (App Router) | Expo SDK 53 (Expo Router) | Fastify |
-| Language | TypeScript | TypeScript | TypeScript |
-| State | Zustand + TanStack Query | Zustand + TanStack Query | — |
-| Auth | Better Auth | Better Auth (via API proxy) | Better Auth |
-| Styling | Tailwind CSS | React Native StyleSheet | — |
-| Database | — | — | Prisma 7 + Neon PostgreSQL |
+| Layer     | Web                      | Mobile                      | API                        |
+| --------- | ------------------------ | --------------------------- | -------------------------- |
+| Framework | Next.js 14 (App Router)  | Expo SDK 53 (Expo Router)   | Fastify                    |
+| Language  | TypeScript               | TypeScript                  | TypeScript                 |
+| State     | Zustand + TanStack Query | Zustand + TanStack Query    | —                         |
+| Auth      | Better Auth              | Better Auth (via API proxy) | Better Auth                |
+| Styling   | Tailwind CSS             | React Native StyleSheet     | —                         |
+| Database  | —                       | —                          | Prisma 7 + Neon PostgreSQL |
 
 ---
 
@@ -131,32 +121,32 @@ pnpm --filter @billow/web build     # Web only
 
 Create `.env` files in the repo root and each app directory. See `.env.example` for the template.
 
-| Variable | Where | Description |
-|----------|-------|-------------|
-| `DATABASE_URL` | Root / API | PostgreSQL connection string |
-| `BETTER_AUTH_SECRET` | Root / API / Web | Auth session signing secret |
-| `BETTER_AUTH_URL` | Root / API / Web | Better Auth base URL |
-| `WEB_URL` | Root / API | Web app URL (for auth proxy) |
-| `CORS_ORIGIN` | Root / API | Allowed CORS origin |
-| `NEXT_PUBLIC_API_URL` | Web | API URL for client-side requests |
-| `EXPO_PUBLIC_API_URL` | Mobile | API URL (use LAN IP for physical devices) |
+| Variable                | Where            | Description                               |
+| ----------------------- | ---------------- | ----------------------------------------- |
+| `DATABASE_URL`        | Root / API       | PostgreSQL connection string              |
+| `BETTER_AUTH_SECRET`  | Root / API / Web | Auth session signing secret               |
+| `BETTER_AUTH_URL`     | Root / API / Web | Better Auth base URL                      |
+| `WEB_URL`             | Root / API       | Web app URL (for auth proxy)              |
+| `CORS_ORIGIN`         | Root / API       | Allowed CORS origin                       |
+| `NEXT_PUBLIC_API_URL` | Web              | API URL for client-side requests          |
+| `EXPO_PUBLIC_API_URL` | Mobile           | API URL (use LAN IP for physical devices) |
 
 ---
 
 ## Scripts
 
-| Command | Description |
-|---------|-------------|
-| `pnpm dev` | Start all dev servers in parallel |
-| `pnpm build` | Build all packages and apps |
-| `pnpm lint` | Run ESLint across the monorepo |
-| `pnpm typecheck` | Run TypeScript type checking |
-| `pnpm test` | Run tests |
-| `pnpm db:generate` | Generate Prisma Client |
-| `pnpm db:push` | Push schema to database |
-| `pnpm db:migrate` | Run database migrations |
-| `pnpm db:seed` | Seed the database |
-| `pnpm i18n:check` | Validate i18n key consistency |
+| Command              | Description                       |
+| -------------------- | --------------------------------- |
+| `pnpm dev`         | Start all dev servers in parallel |
+| `pnpm build`       | Build all packages and apps       |
+| `pnpm lint`        | Run ESLint across the monorepo    |
+| `pnpm typecheck`   | Run TypeScript type checking      |
+| `pnpm test`        | Run tests                         |
+| `pnpm db:generate` | Generate Prisma Client            |
+| `pnpm db:push`     | Push schema to database           |
+| `pnpm db:migrate`  | Run database migrations           |
+| `pnpm db:seed`     | Seed the database                 |
+| `pnpm i18n:check`  | Validate i18n key consistency     |
 
 ---
 

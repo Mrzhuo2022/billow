@@ -2,18 +2,23 @@
 import { pool, subscriptionColumns, type SubscriptionRow } from '../db';
 import { mapRowToSubscription } from '../mappers';
 import { getDecoratedApp } from '../types';
-import { resolveUserId } from '../user';
+import { requireUserId } from '../user';
 import { normalizeDate, validateIcon } from '../validation';
 
-import type { SubscriptionPayload, SubscriptionRecord, SubscriptionUpdatePayload } from '../types';
+import type { SubscriptionPayload, SubscriptionUpdatePayload } from '../types';
 import type { FastifyPluginAsync } from 'fastify';
 
 const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
-  const getSubscriptionById = async (id: string): Promise<SubscriptionRecord | undefined> => {
-    const query = `SELECT ${subscriptionColumns} FROM subscriptions WHERE id = $1 LIMIT 1`;
-    const { rows } = await pool.query<SubscriptionRow>(query, [id]);
-    const row = rows[0];
-    return row ? mapRowToSubscription(row) : undefined;
+  // Fetch a subscription scoped to the caller. Returns undefined if the row
+  // does not exist OR belongs to a different user (so IDOR attempts look
+  // identical to a missing row → 404, no leakage).
+  const getSubscriptionForUser = async (
+    id: string,
+    userId: string,
+  ): Promise<SubscriptionRow | undefined> => {
+    const query = `SELECT ${subscriptionColumns} FROM subscriptions WHERE id = $1 AND user_id = $2 LIMIT 1`;
+    const { rows } = await pool.query<SubscriptionRow>(query, [id, userId]);
+    return rows[0];
   };
 
   fastify.post('/subscriptions', async (request, reply) => {
@@ -52,11 +57,12 @@ const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
       normalizedCreatedAt = createdAtResult.value;
     }
 
-    const userId = await resolveUserId();
+    const userId = await requireUserId(request, reply);
+    if (!userId) return;
 
     const insertQuery = `
-      INSERT INTO subscriptions (id, user_id, name, category, icon, amount, currency, renewal_type, next_renewal_at, essential, status, created_at, updated_at)
-      VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, COALESCE($11::timestamptz, NOW()), NOW())
+      INSERT INTO subscriptions (id, user_id, name, category, icon, amount, currency, renewal_type, next_renewal_at, essential, auto_renewal, is_paid, status, created_at, updated_at)
+      VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, COALESCE($13::timestamptz, NOW()), NOW())
       RETURNING ${subscriptionColumns};
     `;
 
@@ -70,6 +76,8 @@ const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
       payload.renewalType ?? 'monthly',
       normalizedNextRenewal,
       payload.essential ?? false,
+      payload.autoRenewal ?? false,
+      payload.isPaid ?? false,
       payload.status ?? 'active',
       normalizedCreatedAt,
     ];
@@ -90,7 +98,9 @@ const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
   });
 
   fastify.get('/subscriptions', async (request, reply) => {
-    const userId = await resolveUserId();
+    const userId = await requireUserId(request, reply);
+    if (!userId) return;
+
     const { rows } = await pool.query<SubscriptionRow>(
       `SELECT ${subscriptionColumns} FROM subscriptions WHERE user_id = $1 ORDER BY created_at DESC`,
       [userId],
@@ -106,13 +116,16 @@ const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.code(400).send({ message: 'Subscription id is required' });
     }
 
-    const subscription = await getSubscriptionById(id);
+    const userId = await requireUserId(request, reply);
+    if (!userId) return;
 
-    if (!subscription) {
+    const row = await getSubscriptionForUser(id, userId);
+
+    if (!row) {
       return reply.code(404).send({ message: 'Subscription not found' });
     }
 
-    return reply.send(subscription);
+    return reply.send(mapRowToSubscription(row));
   });
 
   fastify.patch('/subscriptions/:id', async (request, reply) => {
@@ -126,6 +139,9 @@ const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
     if (!payload || Object.keys(payload).length === 0) {
       return reply.code(400).send({ message: 'No fields provided for update' });
     }
+
+    const userId = await requireUserId(request, reply);
+    if (!userId) return;
 
     const setFragments: string[] = [];
     const values: unknown[] = [];
@@ -217,6 +233,26 @@ const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
       paramIndex += 1;
     }
 
+    if (Object.prototype.hasOwnProperty.call(payload, 'autoRenewal')) {
+      if (typeof payload.autoRenewal !== 'boolean') {
+        return reply.code(400).send({ message: 'Invalid subscription autoRenewal flag' });
+      }
+
+      setFragments.push(`auto_renewal = $${paramIndex}`);
+      values.push(payload.autoRenewal);
+      paramIndex += 1;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(payload, 'isPaid')) {
+      if (typeof payload.isPaid !== 'boolean') {
+        return reply.code(400).send({ message: 'Invalid subscription isPaid flag' });
+      }
+
+      setFragments.push(`is_paid = $${paramIndex}`);
+      values.push(payload.isPaid);
+      paramIndex += 1;
+    }
+
     if (Object.prototype.hasOwnProperty.call(payload, 'status')) {
       if (typeof payload.status !== 'string' || !payload.status.trim()) {
         return reply.code(400).send({ message: 'Invalid subscription status' });
@@ -252,11 +288,11 @@ const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
     const updateQuery = `
       UPDATE subscriptions
       SET ${setFragments.join(', ')}
-      WHERE id = $${paramIndex}
+      WHERE id = $${paramIndex} AND user_id = $${paramIndex + 1}
       RETURNING ${subscriptionColumns};
     `;
 
-    values.push(id);
+    values.push(id, userId);
 
     const { rows } = await pool.query<SubscriptionRow>(updateQuery, values);
     const row = rows[0];
@@ -275,7 +311,13 @@ const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.code(400).send({ message: 'Subscription id is required' });
     }
 
-    const { rowCount } = await pool.query(`DELETE FROM subscriptions WHERE id = $1`, [id]);
+    const userId = await requireUserId(request, reply);
+    if (!userId) return;
+
+    const { rowCount } = await pool.query(
+      `DELETE FROM subscriptions WHERE id = $1 AND user_id = $2`,
+      [id, userId],
+    );
 
     if (rowCount === 0) {
       return reply.code(404).send({ message: 'Subscription not found' });

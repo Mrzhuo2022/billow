@@ -37,8 +37,8 @@
 ## Environment and Ops Notes
 - Common required env vars include: `DATABASE_URL`, `API_URL`, `NEXT_PUBLIC_API_URL`, `EXPO_PUBLIC_API_URL`.
 - `turbo.json` declares envs used by tasks; avoid introducing undeclared env usage in scripts.
-- Local default ports are typically:
-  - Web: `3000`
+- Local default ports are:
+  - Web: `3200`
   - API: `4000`
 
 ## Pitfalls

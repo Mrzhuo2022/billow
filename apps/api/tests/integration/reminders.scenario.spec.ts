@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { buildServer, type AppInstance } from '../../src/server';
+import { cleanupAuthFixture, createAuthFixture } from '../helpers/auth';
 
 interface FakeQueueJob {
   name: string;
@@ -10,10 +11,12 @@ interface FakeQueueJob {
 describe('Reminder notifications', () => {
   const suffix = `-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   let app: AppInstance;
+  let auth: { userId: string; authHeaders: { authorization: string } };
   const reminderJobs: FakeQueueJob[] = [];
 
   beforeAll(async () => {
     app = buildServer();
+    auth = await createAuthFixture('reminder-scenario');
 
     // Decorate a fake BullMQ-compatible queue for future implementations to use.
     // Once the real reminder scheduler registers, it should call `app.reminderQueue.add`.
@@ -29,12 +32,14 @@ describe('Reminder notifications', () => {
 
   afterAll(async () => {
     await app.close();
+    await cleanupAuthFixture(auth.userId);
   });
 
   test('schedules push and email dispatch jobs when a subscription enters the reminder window', async () => {
     const subscriptionResponse = await app.inject({
       method: 'POST',
       url: '/subscriptions',
+      headers: auth.authHeaders,
       payload: {
         name: `Figma Professional${suffix}`,
         category: 'work',
@@ -52,6 +57,7 @@ describe('Reminder notifications', () => {
     const ruleResponse = await app.inject({
       method: 'POST',
       url: '/reminder-rules',
+      headers: auth.authHeaders,
       payload: {
         subscriptionId: subscription.id,
         leadTimeDays: 7,
@@ -65,6 +71,7 @@ describe('Reminder notifications', () => {
     const dispatchResponse = await app.inject({
       method: 'POST',
       url: '/reminders/preview',
+      headers: auth.authHeaders,
       payload: {
         subscriptionId: subscription.id,
         reminderRuleId: reminderRule.id,

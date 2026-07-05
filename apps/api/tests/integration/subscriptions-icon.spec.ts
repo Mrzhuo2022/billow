@@ -1,24 +1,29 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 import { buildServer, type AppInstance } from '../../src/server';
+import { cleanupAuthFixture, createAuthFixture } from '../helpers/auth';
 
 describe('Subscription icon presets', () => {
   const suffix = `-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   let app: AppInstance;
+  let auth: { userId: string; authHeaders: { authorization: string } };
 
   beforeAll(async () => {
     app = buildServer();
     await app.ready();
+    auth = await createAuthFixture('icon');
   });
 
   afterAll(async () => {
     await app.close();
+    await cleanupAuthFixture(auth.userId);
   });
 
   test('accepts preset icons when creating a subscription', async () => {
     const response = await app.inject({
       method: 'POST',
       url: '/subscriptions',
+      headers: auth.authHeaders,
       payload: {
         name: `Iconic Service${suffix}`,
         category: 'work',
@@ -39,6 +44,7 @@ describe('Subscription icon presets', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/subscriptions',
+      headers: auth.authHeaders,
       payload: {
         name: `Invalid Icon${suffix}`,
         category: 'work',
@@ -59,6 +65,7 @@ describe('Subscription icon presets', () => {
     const createResponse = await app.inject({
       method: 'POST',
       url: '/subscriptions',
+      headers: auth.authHeaders,
       payload: {
         name: `Clear Icon${suffix}`,
         category: 'work',
@@ -77,6 +84,7 @@ describe('Subscription icon presets', () => {
     const updateResponse = await app.inject({
       method: 'PATCH',
       url: `/subscriptions/${created.id}`,
+      headers: auth.authHeaders,
       payload: {
         icon: null,
       },

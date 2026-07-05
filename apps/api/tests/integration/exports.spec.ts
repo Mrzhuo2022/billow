@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { buildServer, type AppInstance } from '../../src/server';
+import { cleanupAuthFixture, createAuthFixture } from '../helpers/auth';
 
 type ExportJobRecord =
   | { status: 'pending' | 'processing' }
@@ -9,11 +10,13 @@ type ExportJobRecord =
 
 describe('Subscription exports', () => {
   let app: AppInstance;
+  let auth: { userId: string; authHeaders: { authorization: string } };
   const enqueuedJobs: Array<{ name: string; data: Record<string, unknown> }> = [];
   const exportJobs: Record<string, ExportJobRecord> = {};
 
   beforeAll(async () => {
     app = buildServer();
+    auth = await createAuthFixture('exports');
 
     if ('decorate' in app && typeof app.decorate === 'function') {
       app.decorate('testingExportJobs', exportJobs);
@@ -53,12 +56,14 @@ describe('Subscription exports', () => {
 
   afterAll(async () => {
     await app.close();
+    await cleanupAuthFixture(auth.userId);
   });
 
   test('queues a CSV export job and surfaces status transitions', async () => {
     const exportResponse = await app.inject({
       method: 'POST',
       url: '/exports/subscriptions',
+      headers: auth.authHeaders,
     });
 
     expect(exportResponse.statusCode).toBe(202);
@@ -80,6 +85,7 @@ describe('Subscription exports', () => {
     const initialStatusResponse = await app.inject({
       method: 'GET',
       url: `/exports/subscriptions/${body.jobId}`,
+      headers: auth.authHeaders,
     });
 
     expect(initialStatusResponse.statusCode).toBe(202);
@@ -98,6 +104,7 @@ describe('Subscription exports', () => {
     const completedStatusResponse = await app.inject({
       method: 'GET',
       url: `/exports/subscriptions/${body.jobId}`,
+      headers: auth.authHeaders,
     });
 
     expect(completedStatusResponse.statusCode).toBe(200);

@@ -7,6 +7,8 @@ export type SubscriptionPayload = {
   renewalType?: string;
   nextRenewalAt?: string;
   essential?: boolean;
+  autoRenewal?: boolean;
+  isPaid?: boolean;
   status?: string;
   createdAt?: string | null;
 };
@@ -20,6 +22,8 @@ export type SubscriptionUpdatePayload = {
   renewalType?: string;
   nextRenewalAt?: string | null;
   essential?: boolean;
+  autoRenewal?: boolean;
+  isPaid?: boolean;
   status?: string;
   createdAt?: string | null;
 };
@@ -34,6 +38,9 @@ export type SubscriptionRecord = {
   renewalType: string;
   nextRenewalAt?: string;
   essential: boolean;
+  autoRenewal: boolean;
+  isPaid: boolean;
+  reminderLeadTimeDays?: number | null;
   status: string;
   createdAt: string;
   updatedAt: string;

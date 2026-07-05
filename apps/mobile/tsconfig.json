@@ -4,6 +4,7 @@
     "skipLibCheck": true,
     "types": ["node"],
     "moduleResolution": "Bundler",
+    "ignoreDeprecations": "6.0",
     "baseUrl": ".",
     "paths": {
       "@/*": ["./*"],
