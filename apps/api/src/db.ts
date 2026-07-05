@@ -6,9 +6,17 @@ if (!connectionString) {
   throw new Error("DATABASE_URL environment variable is required to start the API");
 }
 
+// TLS is opt-in via the connection string (`sslmode=require`), as Neon and
+// other hosted Postgres providers require. When the flag is present we verify
+// the server certificate (rejectUnauthorized: true) rather than disabling
+// verification — the old `rejectUnauthorized: false` enabled MITM attacks.
+// Local dev without TLS in the connection string gets `ssl: undefined`, so a
+// plain local Postgres still works.
+const enableSsl = connectionString.includes("sslmode=require");
+
 export const pool = new Pool({
   connectionString,
-  ssl: connectionString.includes("sslmode=require") ? { rejectUnauthorized: false } : undefined,
+  ssl: enableSsl ? { rejectUnauthorized: true } : undefined,
 });
 
 export type SubscriptionRow = {

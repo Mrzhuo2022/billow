@@ -58,13 +58,42 @@ const buildServer = () => {
   }
   app.register(sensible);
 
-  const configuredOrigins = process.env.CORS_ORIGIN
-    ?.split(',')
-    .map((origin) => origin.trim())
-    .filter((origin) => origin.length > 0);
+  const configuredOrigins =
+    process.env.CORS_ORIGIN
+      ?.split(',')
+      .map((origin) => origin.trim())
+      .filter((origin) => origin.length > 0) ?? [];
+
+  const isProduction = process.env.NODE_ENV === 'production';
+
+  // Fail closed on CORS. The API carries `Authorization` headers (and the
+  // auth-proxy forwards cookies), so reflecting any origin — the previous
+  // behaviour — let any site make credentialed requests. Only an explicit
+  // allow-list is honoured; in dev we additionally permit localhost origins
+  // so a missing CORS_ORIGIN doesn't break local development, but production
+  // with no allow-list rejects cross-origin requests entirely.
+  const localhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
+  const corsOrigin = configuredOrigins && configuredOrigins.length > 0
+    ? configuredOrigins
+    : isProduction
+      ? false
+      : (origin: string | undefined, cb: (err: Error | null, ok: boolean) => void) => {
+          if (!origin || localhost.test(origin)) {
+            cb(null, true);
+          } else {
+            cb(new Error('Origin not allowed'), false);
+          }
+        };
+
+  if (configuredOrigins.length === 0 && isProduction) {
+    app.log.warn(
+      'CORS_ORIGIN is not configured in production — cross-origin requests will be rejected',
+    );
+  }
 
   app.register(cors, {
-    origin: configuredOrigins && configuredOrigins.length > 0 ? configuredOrigins : true,
+    origin: corsOrigin,
+    credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });

@@ -1,33 +1,3 @@
-export type SubscriptionPayload = {
-  name: string;
-  category: string;
-  icon?: string | null;
-  amount: number;
-  currency: string;
-  renewalType?: string;
-  nextRenewalAt?: string;
-  essential?: boolean;
-  autoRenewal?: boolean;
-  isPaid?: boolean;
-  status?: string;
-  createdAt?: string | null;
-};
-
-export type SubscriptionUpdatePayload = {
-  name?: string;
-  category?: string;
-  icon?: string | null;
-  amount?: number;
-  currency?: string;
-  renewalType?: string;
-  nextRenewalAt?: string | null;
-  essential?: boolean;
-  autoRenewal?: boolean;
-  isPaid?: boolean;
-  status?: string;
-  createdAt?: string | null;
-};
-
 export type SubscriptionRecord = {
   id: string;
   name: string;
@@ -44,12 +14,6 @@ export type SubscriptionRecord = {
   status: string;
   createdAt: string;
   updatedAt: string;
-};
-
-export type ReminderRulePayload = {
-  subscriptionId: string;
-  leadTimeDays?: number;
-  channels?: string[];
 };
 
 export type ReminderRuleRecord = {

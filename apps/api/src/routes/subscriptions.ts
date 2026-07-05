@@ -1,11 +1,11 @@
 
 import { pool, subscriptionColumns, type SubscriptionRow } from '../db';
 import { mapRowToSubscription } from '../mappers';
+import { createSubscriptionSchema, updateSubscriptionSchema, validate } from '../schemas';
 import { getDecoratedApp } from '../types';
 import { requireUserId } from '../user';
 import { normalizeDate, validateIcon } from '../validation';
 
-import type { SubscriptionPayload, SubscriptionUpdatePayload } from '../types';
 import type { FastifyPluginAsync } from 'fastify';
 
 const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
@@ -22,19 +22,11 @@ const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
   };
 
   fastify.post('/subscriptions', async (request, reply) => {
-    const payload = request.body as SubscriptionPayload | undefined;
-
-    if (
-      !payload ||
-      typeof payload.name !== 'string' ||
-      !payload.name.trim() ||
-      typeof payload.category !== 'string' ||
-      typeof payload.amount !== 'number' ||
-      Number.isNaN(payload.amount) ||
-      typeof payload.currency !== 'string'
-    ) {
-      return reply.code(400).send({ message: 'Invalid subscription payload' });
+    const parsed = validate(createSubscriptionSchema, request.body);
+    if (!parsed.ok) {
+      return reply.code(parsed.status).send({ message: parsed.message });
     }
+    const payload = parsed.value;
 
     const nextRenewalResult = normalizeDate(payload.nextRenewalAt, 'next renewal date');
     if ('error' in nextRenewalResult) {
@@ -42,14 +34,14 @@ const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
     }
     const normalizedNextRenewal = nextRenewalResult.value;
 
-    const iconResult = validateIcon(payload.icon as string | null | undefined);
+    const iconResult = validateIcon(payload.icon);
     if ('error' in iconResult) {
       return reply.code(422).send({ message: iconResult.error });
     }
     const iconValue = iconResult.value;
 
     let normalizedCreatedAt: string | null = null;
-    if (Object.prototype.hasOwnProperty.call(payload, 'createdAt')) {
+    if (payload.createdAt !== undefined) {
       const createdAtResult = normalizeDate(payload.createdAt, 'creation date');
       if ('error' in createdAtResult) {
         return reply.code(400).send({ message: createdAtResult.error });
@@ -68,7 +60,7 @@ const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
 
     const values = [
       userId,
-      payload.name.trim(),
+      payload.name,
       payload.category,
       iconValue,
       payload.amount,
@@ -130,13 +122,18 @@ const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.patch('/subscriptions/:id', async (request, reply) => {
     const { id } = request.params as { id?: string };
-    const payload = request.body as SubscriptionUpdatePayload | undefined;
 
     if (!id) {
       return reply.code(400).send({ message: 'Subscription id is required' });
     }
 
-    if (!payload || Object.keys(payload).length === 0) {
+    const parsed = validate(updateSubscriptionSchema, request.body);
+    if (!parsed.ok) {
+      return reply.code(parsed.status).send({ message: parsed.message });
+    }
+    const payload = parsed.value;
+
+    if (Object.keys(payload).length === 0) {
       return reply.code(400).send({ message: 'No fields provided for update' });
     }
 
@@ -148,30 +145,18 @@ const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
     let paramIndex = 1;
 
     if (Object.prototype.hasOwnProperty.call(payload, 'name')) {
-      if (typeof payload.name !== 'string' || !payload.name.trim()) {
-        return reply.code(400).send({ message: 'Invalid subscription name' });
-      }
-
       setFragments.push(`name = $${paramIndex}`);
-      values.push(payload.name.trim());
+      values.push(payload.name);
       paramIndex += 1;
     }
 
     if (Object.prototype.hasOwnProperty.call(payload, 'category')) {
-      if (typeof payload.category !== 'string' || !payload.category.trim()) {
-        return reply.code(400).send({ message: 'Invalid subscription category' });
-      }
-
       setFragments.push(`category = $${paramIndex}`);
-      values.push(payload.category.trim());
+      values.push(payload.category);
       paramIndex += 1;
     }
 
     if (Object.prototype.hasOwnProperty.call(payload, 'icon')) {
-      // Explicit undefined with hasOwnProperty means malformed payload
-      if (payload.icon === undefined) {
-        return reply.code(400).send({ message: 'Invalid subscription icon' });
-      }
       const iconResult = validateIcon(payload.icon);
       if ('error' in iconResult) {
         return reply.code(422).send({ message: iconResult.error });
@@ -183,32 +168,20 @@ const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
     }
 
     if (Object.prototype.hasOwnProperty.call(payload, 'amount')) {
-      if (typeof payload.amount !== 'number' || Number.isNaN(payload.amount)) {
-        return reply.code(400).send({ message: 'Invalid subscription amount' });
-      }
-
       setFragments.push(`amount = $${paramIndex}`);
       values.push(payload.amount);
       paramIndex += 1;
     }
 
     if (Object.prototype.hasOwnProperty.call(payload, 'currency')) {
-      if (typeof payload.currency !== 'string' || !payload.currency.trim()) {
-        return reply.code(400).send({ message: 'Invalid subscription currency' });
-      }
-
       setFragments.push(`currency = $${paramIndex}`);
-      values.push(payload.currency.trim());
+      values.push(payload.currency);
       paramIndex += 1;
     }
 
     if (Object.prototype.hasOwnProperty.call(payload, 'renewalType')) {
-      if (typeof payload.renewalType !== 'string' || !payload.renewalType.trim()) {
-        return reply.code(400).send({ message: 'Invalid subscription renewal type' });
-      }
-
       setFragments.push(`renewal_type = $${paramIndex}`);
-      values.push(payload.renewalType.trim());
+      values.push(payload.renewalType);
       paramIndex += 1;
     }
 
@@ -224,42 +197,26 @@ const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
     }
 
     if (Object.prototype.hasOwnProperty.call(payload, 'essential')) {
-      if (typeof payload.essential !== 'boolean') {
-        return reply.code(400).send({ message: 'Invalid subscription essential flag' });
-      }
-
       setFragments.push(`essential = $${paramIndex}`);
       values.push(payload.essential);
       paramIndex += 1;
     }
 
     if (Object.prototype.hasOwnProperty.call(payload, 'autoRenewal')) {
-      if (typeof payload.autoRenewal !== 'boolean') {
-        return reply.code(400).send({ message: 'Invalid subscription autoRenewal flag' });
-      }
-
       setFragments.push(`auto_renewal = $${paramIndex}`);
       values.push(payload.autoRenewal);
       paramIndex += 1;
     }
 
     if (Object.prototype.hasOwnProperty.call(payload, 'isPaid')) {
-      if (typeof payload.isPaid !== 'boolean') {
-        return reply.code(400).send({ message: 'Invalid subscription isPaid flag' });
-      }
-
       setFragments.push(`is_paid = $${paramIndex}`);
       values.push(payload.isPaid);
       paramIndex += 1;
     }
 
     if (Object.prototype.hasOwnProperty.call(payload, 'status')) {
-      if (typeof payload.status !== 'string' || !payload.status.trim()) {
-        return reply.code(400).send({ message: 'Invalid subscription status' });
-      }
-
       setFragments.push(`status = $${paramIndex}`);
-      values.push(payload.status.trim());
+      values.push(payload.status);
       paramIndex += 1;
     }
 

@@ -1,10 +1,11 @@
 
 import { pool, reminderRuleColumns, subscriptionColumns, type ReminderRuleRow, type SubscriptionRow } from '../db';
 import { mapReminderRuleRow, mapRowToSubscription } from '../mappers';
+import { createReminderRuleSchema, previewReminderSchema, validate } from '../schemas';
 import { getDecoratedApp } from '../types';
 import { requireUserId } from '../user';
 
-import type { ReminderRulePayload, ReminderRuleRecord } from '../types';
+import type { ReminderRuleRecord } from '../types';
 import type { FastifyPluginAsync } from 'fastify';
 
 // `reminderRuleColumns` is the bare, un-aliased list used for single-table
@@ -100,11 +101,11 @@ const reminderRuleRoutes: FastifyPluginAsync = async (fastify) => {
     const userId = await requireUserId(request, reply);
     if (!userId) return;
 
-    const payload = request.body as ReminderRulePayload | undefined;
-
-    if (!payload || typeof payload.subscriptionId !== 'string') {
-      return reply.code(400).send({ message: 'Invalid reminder rule payload' });
+    const parsed = validate(createReminderRuleSchema, request.body);
+    if (!parsed.ok) {
+      return reply.code(parsed.status).send({ message: parsed.message });
     }
+    const payload = parsed.value;
 
     const subscriptionRow = await getSubscriptionForUser(payload.subscriptionId, userId);
     if (!subscriptionRow) {
@@ -112,13 +113,8 @@ const reminderRuleRoutes: FastifyPluginAsync = async (fastify) => {
     }
     const subscription = mapRowToSubscription(subscriptionRow);
 
-    const leadTimeDays = typeof payload.leadTimeDays === 'number' ? payload.leadTimeDays : 0;
-    if (!Number.isInteger(leadTimeDays) || leadTimeDays < 0 || leadTimeDays > 90) {
-      return reply.code(400).send({ message: 'Invalid reminder lead time' });
-    }
-    const requestedChannels = Array.isArray(payload.channels) ? payload.channels : [];
-    const filteredChannels = requestedChannels.filter((channel) => channel === 'push' || channel === 'email');
-    const channels = filteredChannels.length > 0 ? filteredChannels : ['push'];
+    const leadTimeDays = payload.leadTimeDays ?? 0;
+    const channels = payload.channels && payload.channels.length > 0 ? payload.channels : ['push'];
 
     const insertQuery = `
       INSERT INTO reminder_rules (id, subscription_id, lead_time_days, channels, updated_at)
@@ -172,11 +168,11 @@ const reminderRuleRoutes: FastifyPluginAsync = async (fastify) => {
     const userId = await requireUserId(request, reply);
     if (!userId) return;
 
-    const payload = request.body as { subscriptionId?: string; reminderRuleId?: string } | undefined;
-
-    if (!payload || typeof payload.subscriptionId !== 'string') {
-      return reply.code(400).send({ message: 'Invalid preview payload' });
+    const parsed = validate(previewReminderSchema, request.body);
+    if (!parsed.ok) {
+      return reply.code(parsed.status).send({ message: parsed.message });
     }
+    const payload = parsed.value;
 
     const subscriptionRow = await getSubscriptionForUser(payload.subscriptionId, userId);
     if (!subscriptionRow) {
