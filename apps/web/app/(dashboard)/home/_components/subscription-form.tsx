@@ -42,8 +42,7 @@ type SubscriptionFormProps = {
   creationErrorMessage: string | null;
   reminderOptions: ReminderOption[];
   language: string;
-  convert: (amount: number, fromCurrency: string) => number;
-  format: (value: number) => string;
+  formatIn: (value: number, currency: string) => string;
   formatDate: (value?: string) => string;
   translateHome: HomeTranslator;
   translateCommon: CommonTranslator;
@@ -61,8 +60,7 @@ export function SubscriptionForm({
   creationErrorMessage,
   reminderOptions,
   language,
-  convert,
-  format,
+  formatIn,
   formatDate,
   translateHome,
   translateCommon,
@@ -71,11 +69,13 @@ export function SubscriptionForm({
   const renewalLanguage: RenewalLanguageKey = language === 'zh' ? 'zh' : 'en';
 
   const parsedAmount = Number.parseFloat(formValues.amount || '0');
-  const normalizedAmount = Number.isFinite(parsedAmount)
-    ? convert(parsedAmount, formValues.currency)
-    : 0;
-  const monthlyAmount = normalizeToMonthly(normalizedAmount, formValues.renewalType);
-  const displayAmount = format(Number.isFinite(monthlyAmount) ? monthlyAmount : 0);
+  // Preview shows the subscription's own currency (monthly-normalized), matching
+  // how each card renders; conversion only applies to aggregate totals.
+  const originalMonthlyAmount = normalizeToMonthly(
+    Number.isFinite(parsedAmount) ? parsedAmount : 0,
+    formValues.renewalType,
+  );
+  const displayAmount = formatIn(Number.isFinite(originalMonthlyAmount) ? originalMonthlyAmount : 0, formValues.currency);
   const currencySymbol = getCurrencySymbol(formValues.currency);
 
   const categoryKey = CATEGORY_TRANSLATION_KEYS[formValues.category];

@@ -1,28 +1,15 @@
 "use client";
 
 import clsx from "clsx";
-import {
-  BadgeCheck,
-  BellRing,
-  CalendarDays,
-  MoreHorizontal,
-  PencilLine,
-  ShieldCheck,
-  Star,
-  Trash2,
-} from "lucide-react";
+import { BellRing, CalendarDays } from "lucide-react";
+
+import { getAccentVisual, getCategoryColor } from "../_constants";
+
+import { SubscriptionCardMenu } from "./subscription-card-menu";
 
 import type { CommonTranslator, DecoratedSubscription, HomeTranslator } from "../_constants";
 import type { Dispatch, SetStateAction } from "react";
 
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { toTestId } from "@/lib/subscriptions/utils";
 
 type SubscriptionGridCardProps = {
@@ -53,11 +40,15 @@ export const SubscriptionGridCard = ({
   getReminderLabel,
 }: SubscriptionGridCardProps) => {
   const CategoryIcon = subscription.CategoryIcon;
-  const ToggleIcon = subscription.essential ? Star : ShieldCheck;
-  const toggleLabel = subscription.essential
-    ? translateHome("toggleMarkOptional", "Mark as optional")
-    : translateHome("toggleMarkEssential", "Mark as essential");
   const reminderLabel = getReminderLabel(subscription.reminderLeadTimeDays);
+  const visual = getAccentVisual(subscription);
+  // The decorative blob falls back to the category color when there's no
+  // status override, so even healthy cards get a per-category tint.
+  const blobColor = subscription.isOverdue
+    ? "bg-destructive/15"
+    : subscription.isDueSoon
+      ? "bg-amber-500/15"
+      : getCategoryColor(subscription.category).blob;
 
   return (
     <div
@@ -69,15 +60,11 @@ export const SubscriptionGridCard = ({
           : "hover:shadow-md hover:border-border/60 hover:-translate-y-0.5",
       )}
     >
-      {/* Decorative blur */}
+      {/* Decorative blur — category-tinted for rhythm */}
       <div
         className={clsx(
           "pointer-events-none absolute -right-10 -top-10 h-24 w-24 rounded-full blur-3xl",
-          subscription.isOverdue
-            ? "bg-destructive/15"
-            : subscription.isDueSoon
-              ? "bg-amber-500/15"
-              : "bg-primary/10",
+          blobColor,
         )}
         aria-hidden
       />
@@ -88,11 +75,8 @@ export const SubscriptionGridCard = ({
           <div
             className={clsx(
               "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
-              subscription.isOverdue
-                ? "bg-destructive/10 text-destructive"
-                : subscription.isDueSoon
-                  ? "bg-amber-500/10 text-amber-600"
-                  : "bg-primary/12 text-primary",
+              visual.tile,
+              visual.text,
             )}
           >
             <CategoryIcon className="h-5 w-5" />
@@ -103,51 +87,17 @@ export const SubscriptionGridCard = ({
           </div>
         </div>
 
-        <DropdownMenu
-          onOpenChange={(open: boolean) => {
-            setOpenMenuId((previous) => {
-              if (open) return subscription.id;
-              return previous === subscription.id ? null : previous;
-            });
-          }}
-        >
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={translateCommon("more", "More")}
-              className="h-7 w-7 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 data-[state=open]:opacity-100"
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem className="gap-2" onSelect={() => onEdit(subscription)}>
-              <PencilLine className="h-4 w-4 text-muted-foreground" />
-              {translateCommon("edit", "Edit")}
-            </DropdownMenuItem>
-            <DropdownMenuItem className="gap-2" onSelect={() => onToggleEssential(subscription)}>
-              <ToggleIcon className="h-4 w-4 text-muted-foreground" />
-              {toggleLabel}
-            </DropdownMenuItem>
-            <DropdownMenuItem className="gap-2" onSelect={() => onTogglePaid(subscription)}>
-              <BadgeCheck
-                className={clsx("h-4 w-4", subscription.isPaid ? "text-primary" : "text-muted-foreground")}
-              />
-              {subscription.isPaid
-                ? translateHome("markAsUnpaid", "Mark as unpaid")
-                : translateHome("markAsPaid", "Mark as paid")}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="gap-2 text-destructive focus:text-destructive"
-              onSelect={() => onDelete(subscription)}
-            >
-              <Trash2 className="h-4 w-4" />
-              {translateCommon("delete", "Delete")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <SubscriptionCardMenu
+          subscription={subscription}
+          openMenuId={openMenuId}
+          setOpenMenuId={setOpenMenuId}
+          onEdit={onEdit}
+          onToggleEssential={onToggleEssential}
+          onTogglePaid={onTogglePaid}
+          onDelete={onDelete}
+          translateHome={translateHome}
+          translateCommon={translateCommon}
+        />
       </div>
 
       {/* Amount + details */}

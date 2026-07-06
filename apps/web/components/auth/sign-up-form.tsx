@@ -1,17 +1,24 @@
 "use client";
 
+import { Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useSettings } from "@/hooks/use-settings";
+import { createTranslator } from "@/i18n";
 import { authClient } from "@/lib/auth-client";
 import { logger } from "@/lib/logger";
 
 export function SignUpForm() {
   const router = useRouter();
+  const language = useSettings((state) => state.language);
+  const translate = useMemo(() => createTranslator(language), [language]);
+
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -22,7 +29,7 @@ export function SignUpForm() {
     const name = String(formData.get("name") ?? "").trim();
 
     if (!email || !password) {
-      setError("请输入邮箱和密码");
+      setError(translate("auth", "errorMissingFields", "Please enter your email and password."));
       return;
     }
 
@@ -37,7 +44,9 @@ export function SignUpForm() {
       });
 
       if (signUpError) {
-        setError(signUpError.message ?? "注册失败，请稍后再试");
+        setError(
+          signUpError.message ?? translate("auth", "errorSignUpFailed", "Sign up failed. Please try again."),
+        );
         setIsSubmitting(false);
         return;
       }
@@ -46,73 +55,103 @@ export function SignUpForm() {
       router.refresh();
     } catch (submissionError) {
       logger.error("[SignUp] Exception during sign up:", submissionError);
-      setError("注册失败，请稍后再试");
+      setError(translate("auth", "errorSignUpFailed", "Sign up failed. Please try again."));
       setIsSubmitting(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <div className="space-y-1.5">
-        <label htmlFor="name" className="block text-sm font-medium text-foreground">
-          昵称（可选）
-        </label>
-        <input
-          id="name"
-          name="name"
-          type="text"
-          autoComplete="name"
-          className="w-full rounded-lg border border-border/60 bg-muted/30 px-4 py-2.5 text-sm transition-all duration-200 placeholder:text-muted-foreground/50 focus:border-primary/60 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/20"
-          placeholder="你的昵称"
-        />
-      </div>
-
-      <div className="space-y-1.5">
-        <label htmlFor="email" className="block text-sm font-medium text-foreground">
-          邮箱
-        </label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          required
-          className="w-full rounded-lg border border-border/60 bg-muted/30 px-4 py-2.5 text-sm transition-all duration-200 placeholder:text-muted-foreground/50 focus:border-primary/60 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/20"
-          placeholder="you@example.com"
-        />
-      </div>
-
-      <div className="space-y-1.5">
-        <label htmlFor="password" className="block text-sm font-medium text-foreground">
-          密码
-        </label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={8}
-          className="w-full rounded-lg border border-border/60 bg-muted/30 px-4 py-2.5 text-sm transition-all duration-200 placeholder:text-muted-foreground/50 focus:border-primary/60 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/20"
-        />
-      </div>
-
-      {error ? (
-        <div className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {error}
-        </div>
-      ) : null}
-
-      <Button type="submit" className="w-full" disabled={isSubmitting}>
-        {isSubmitting ? "注册中..." : "注册"}
-      </Button>
-
-      <p className="text-center text-sm text-muted-foreground">
-        已经有账号？
-        <Link href="/sign-in" className="ml-1 font-medium text-primary transition-colors hover:text-primary/80">
-          立即登录
-        </Link>
+    <>
+      <h1 className="text-3xl font-bold tracking-tight">
+        {translate("auth", "signUpTitle", "Create an account")}
+      </h1>
+      <p className="text-sm text-muted-foreground">
+        {translate("auth", "signUpSubtitle", "Sign up to sync reminders and subscription data.")}
       </p>
-    </form>
+
+      <form onSubmit={handleSubmit} className="glass-card space-y-5 p-8">
+        <div className="space-y-1.5">
+          <label htmlFor="name" className="form-label-text block">
+            {translate("auth", "nameLabel", "Name (optional)")}
+          </label>
+          <div className="relative">
+            <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              id="name"
+              name="name"
+              type="text"
+              autoComplete="name"
+              className="form-input pl-9"
+              placeholder={translate("auth", "namePlaceholder", "Your name")}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="email" className="form-label-text block">
+            {translate("auth", "emailLabel", "Email")}
+          </label>
+          <div className="relative">
+            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              className="form-input pl-9"
+              placeholder={translate("auth", "emailPlaceholder", "you@example.com")}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="password" className="form-label-text block">
+            {translate("auth", "passwordLabel", "Password")}
+          </label>
+          <div className="relative">
+            <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              required
+              minLength={8}
+              className="form-input px-9"
+              placeholder={translate("auth", "passwordPlaceholder", "••••••••")}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
+        {error ? (
+          <div className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</div>
+        ) : null}
+
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
+          {isSubmitting
+            ? translate("auth", "signUpSubmitting", "Creating…")
+            : translate("auth", "signUpButton", "Create account")}
+        </Button>
+
+        <p className="text-center text-sm text-muted-foreground">
+          {translate("auth", "haveAccountPrompt", "Already have an account?")}
+          <Link
+            href="/sign-in"
+            className="ml-1 font-medium text-primary transition-colors hover:text-primary/80"
+          >
+            {translate("auth", "haveAccountSignIn", "Sign in")}
+          </Link>
+        </p>
+      </form>
+    </>
   );
 }

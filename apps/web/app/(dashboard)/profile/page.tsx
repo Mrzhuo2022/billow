@@ -1,5 +1,18 @@
 "use client";
 
+import clsx from "clsx";
+import {
+  Bell,
+  BellOff,
+  Check,
+  Languages,
+  Mail,
+  Monitor,
+  Moon,
+  Smartphone,
+  Sun,
+  type LucideIcon,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -283,7 +296,7 @@ export default function ProfilePage() {
                   onChange={(event) =>
                     setCurrency((event.target as HTMLSelectElement).value as (typeof SUBSCRIPTION_CURRENCIES)[number])
                   }
-                  className="w-full rounded-xl border border-border/50 bg-muted/30 px-3 py-2 text-sm transition-all duration-200 focus:border-primary/60 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="form-input cursor-pointer appearance-none px-3 py-2 text-sm"
                 >
                   {SUBSCRIPTION_CURRENCIES.map((option) => (
                     <option key={option} value={option}>
@@ -300,19 +313,15 @@ export default function ProfilePage() {
                   "Switch between English and Simplified Chinese UI copy.",
                 )}
               >
-                <select
+                <Segmented<LanguageOption>
                   value={language}
-                  onChange={(event) =>
-                    setLanguage((event.target as HTMLSelectElement).value as LanguageOption)
-                  }
-                  className="w-full rounded-xl border border-border/50 bg-muted/30 px-3 py-2 text-sm transition-all duration-200 focus:border-primary/60 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/20"
-                >
-                  {LANGUAGE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {getLanguageLabel(option.value)}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setLanguage}
+                  options={LANGUAGE_OPTIONS.map((option) => ({
+                    value: option.value,
+                    label: getLanguageLabel(option.value),
+                    icon: Languages,
+                  }))}
+                />
               </PreferenceCard>
 
               <PreferenceCard
@@ -322,19 +331,20 @@ export default function ProfilePage() {
                   "Set a fixed color theme or follow your system preference.",
                 )}
               >
-                <select
+                <Segmented<ThemeOption>
                   value={theme}
-                  onChange={(event) =>
-                    setTheme((event.target as HTMLSelectElement).value as ThemeOption)
-                  }
-                  className="w-full rounded-xl border border-border/50 bg-muted/30 px-3 py-2 text-sm transition-all duration-200 focus:border-primary/60 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/20"
-                >
-                  {THEME_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {getThemeLabel(option.value)}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setTheme}
+                  options={THEME_OPTIONS.map((option) => ({
+                    value: option.value,
+                    label: getThemeLabel(option.value),
+                    icon:
+                      option.value === "light"
+                        ? Sun
+                        : option.value === "dark"
+                          ? Moon
+                          : Monitor,
+                  }))}
+                />
               </PreferenceCard>
 
               <PreferenceCard
@@ -349,19 +359,28 @@ export default function ProfilePage() {
                   {isNotificationSupported() && reminderChannels.includes('push') && (
                     <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2">
                       {notificationPermission === 'granted' && (
-                        <p className="text-xs text-success">
-                          ✓ Browser notifications enabled
+                        <p className="flex items-center gap-1.5 text-xs text-success">
+                          <Check className="h-3.5 w-3.5 shrink-0" />
+                          {translateProfile("notificationGranted", "Browser notifications enabled")}
                         </p>
                       )}
                       {notificationPermission === 'denied' && (
-                        <p className="text-xs text-destructive">
-                          ✗ Notifications blocked. Please enable in browser settings.
+                        <p className="flex items-center gap-1.5 text-xs text-destructive">
+                          <BellOff className="h-3.5 w-3.5 shrink-0" />
+                          {translateProfile(
+                            "notificationDenied",
+                            "Notifications blocked. Please enable them in your browser settings.",
+                          )}
                         </p>
                       )}
                       {notificationPermission === 'default' && (
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs text-muted-foreground">
-                            Grant permission to receive push notifications
+                          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <Bell className="h-3.5 w-3.5 shrink-0" />
+                            {translateProfile(
+                              "notificationDefault",
+                              "Grant permission to receive push notifications",
+                            )}
                           </p>
                           <Button
                             size="sm"
@@ -369,7 +388,7 @@ export default function ProfilePage() {
                             onClick={handleRequestNotificationPermission}
                             className="h-7 text-xs"
                           >
-                            Enable
+                            {translateProfile("notificationEnable", "Enable")}
                           </Button>
                         </div>
                       )}
@@ -383,18 +402,25 @@ export default function ProfilePage() {
                       const inputId = `reminder-channel-${channel}`;
                       const isPush = channel === 'push';
                       const needsPermission = isPush && notificationPermission !== 'granted';
+                      const ChannelIcon = isPush ? Smartphone : Mail;
 
                       return (
                         <label
                           key={channel}
                           htmlFor={inputId}
-                          className="flex cursor-pointer items-center justify-between rounded-lg border border-border/40 bg-muted/20 px-3 py-2.5 text-sm transition-all duration-200 hover:bg-muted/40"
+                          className={clsx(
+                            "flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2.5 text-sm transition-all duration-200",
+                            checked
+                              ? "border-primary/40 bg-primary/5"
+                              : "border-border/40 bg-muted/20 hover:bg-muted/40",
+                          )}
                         >
-                          <span className="flex-1">
+                          <span className="flex flex-1 items-center gap-2">
+                            <ChannelIcon className="h-4 w-4 text-muted-foreground" />
                             {getReminderChannelLabel(channel)}
                             {isPush && needsPermission && (
-                              <span className="ml-1 text-xs text-muted-foreground">
-                                (needs permission)
+                              <span className="text-xs text-muted-foreground">
+                                {translateProfile("notificationNeedsPermission", "(needs permission)")}
                               </span>
                             )}
                           </span>
@@ -404,7 +430,7 @@ export default function ProfilePage() {
                             checked={checked}
                             onChange={(event) => {
                               const newChecked = event.target.checked;
-                              
+
                               if (newChecked) {
                                 if (isPush && notificationPermission === 'default') {
                                   handleRequestNotificationPermission();
@@ -493,6 +519,50 @@ function PreferenceCard({ title, description, children }: PreferenceCardProps) {
       <h3 className="text-sm font-semibold">{title}</h3>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
       <div className="mt-3">{children}</div>
+    </div>
+  );
+}
+
+type SegmentedOption<T extends string> = {
+  value: T;
+  label: string;
+  icon?: LucideIcon;
+};
+
+type SegmentedProps<T extends string> = {
+  value: T;
+  options: SegmentedOption<T>[];
+  onChange: (value: T) => void;
+};
+
+/**
+ * Pill-style segmented control — the same affordance the Home filter bar's
+ * list/grid toggle uses. Replaces the native OS <select> dropdowns so the
+ * preferences read like the rest of the app instead of a system form.
+ */
+function Segmented<T extends string>({ value, options, onChange }: SegmentedProps<T>) {
+  return (
+    <div className="flex rounded-xl border border-border/50 bg-muted/30 p-1">
+      {options.map((option) => {
+        const active = option.value === value;
+        const Icon = option.icon;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => onChange(option.value)}
+            className={clsx(
+              "flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all duration-200",
+              active
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {Icon ? <Icon className="h-3.5 w-3.5" /> : null}
+            {option.label}
+          </button>
+        );
+      })}
     </div>
   );
 }

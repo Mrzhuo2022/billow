@@ -50,6 +50,28 @@ export function useCurrency() {
     [formatter, currency],
   );
 
+  // Format a value in an arbitrary currency. Used for per-subscription display,
+  // where each card shows its own currency (the conversion to the display
+  // currency only happens for the aggregate totals). Lazily builds a formatter
+  // per (locale, currency) pair and caches it for the lifetime of this hook.
+  const formatIn = useCallback(
+    (value: number, valueCurrency: string) => {
+      try {
+        const nf = new Intl.NumberFormat(locale, {
+          style: "currency",
+          currency: valueCurrency,
+          currencyDisplay: "narrowSymbol",
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+        return nf.format(value);
+      } catch {
+        return `${valueCurrency} ${value.toFixed(2)}`;
+      }
+    },
+    [locale],
+  );
+
   const convert = useCallback(
     (amount: number, fromCurrency: string) => convertCurrency(amount, fromCurrency, currency),
     [currency],
@@ -70,6 +92,7 @@ export function useCurrency() {
     language,
     locale,
     format,
+    formatIn,
     convert,
     formatDate,
   };

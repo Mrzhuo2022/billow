@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Shapes } from "lucide-react";
+import { AlertTriangle, BarChart3, BadgeCheck, Layers, Shapes, Wallet } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 
 import { AnalyticsCard } from "./_components/analytics-card";
@@ -27,6 +27,7 @@ import {
 
 import type { Subscription } from "@/lib/subscriptions/types";
 
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { useCurrency } from "@/hooks/use-currency";
 import { useSubscriptions } from "@/hooks/use-subscriptions";
@@ -225,13 +226,16 @@ export default function AnalyticsPage() {
   );
   const categoryFilterLabel = translateAnalytics("categoryFilterLabel", "Category");
   const loadingLabel = translateAnalytics("loadingState", "Crunching the latest numbers…");
+  const errorTitle = translateAnalytics("errorTitle", "Couldn't load analytics");
+  const noSubscriptionsTitle = translateAnalytics("noSubscriptionsStateTitle", "No subscriptions yet");
   const noSubscriptionsLabel = translateAnalytics(
     "noSubscriptionsState",
-    "No subscriptions yet. Track new subscriptions from the Home tab to unlock analytics.",
+    "Go to Home to add subscriptions and unlock analytics.",
   );
+  const noFilteredDataTitle = translateAnalytics("noFilteredDataStateTitle", "No data for these filters");
   const noFilteredDataLabel = translateAnalytics(
     "noFilteredDataState",
-    "No data for the selected filters. Adjust the timeframe or category to explore spend insights.",
+    "Adjust the timeframe or category to explore spending insights.",
   );
   const allCategoriesLabel = translateCommon("allCategories", "All categories");
   const retryLabel = translateCommon("retry", "Retry");
@@ -331,9 +335,15 @@ export default function AnalyticsPage() {
           {loadingLabel}
         </div>
       ) : error ? (
-        <div className="flex items-center justify-between rounded-2xl border border-destructive/30 bg-destructive/5 px-5 py-4 text-sm">
-          <div className="flex flex-col gap-1">
-            <span className="font-medium text-destructive">{error.message}</span>
+        <div className="flex flex-col gap-4 rounded-2xl border border-destructive/30 bg-destructive/5 px-5 py-6 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-destructive/10">
+              <AlertTriangle className="h-5 w-5 text-destructive" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="font-semibold text-destructive">{errorTitle}</span>
+              <span className="text-xs text-destructive/70">{error.message}</span>
+            </div>
           </div>
           <Button
             variant="outline"
@@ -346,9 +356,19 @@ export default function AnalyticsPage() {
           </Button>
         </div>
       ) : !hasAnySubscriptions ? (
-        <p className="text-sm text-muted-foreground">{noSubscriptionsLabel}</p>
+        <EmptyState
+          icon={BarChart3}
+          title={noSubscriptionsTitle}
+          description={noSubscriptionsLabel}
+          variant="plain"
+        />
       ) : !hasFilteredData ? (
-        <p className="text-sm text-muted-foreground">{noFilteredDataLabel}</p>
+        <EmptyState
+          icon={BarChart3}
+          title={noFilteredDataTitle}
+          description={noFilteredDataLabel}
+          variant="plain"
+        />
       ) : (
         <>
           <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -356,16 +376,26 @@ export default function AnalyticsPage() {
               title={translateAnalytics("cardTotalSpendTitle", "Total spend")}
               value={format(analytics.totalSpend)}
               description={timeframeLabel}
+              icon={Wallet}
+              iconTile="bg-indigo-500/15"
+              iconText="text-indigo-600 dark:text-indigo-400"
+              spark={analytics.trendPoints.map((p) => p.value)}
             />
             <AnalyticsCard
               title={translateAnalytics("cardEssentialSpendTitle", "Essential spend")}
               value={format(analytics.essentialSpend)}
               description={subscriptionCountFormatter(analytics.essentialCount)}
+              icon={BadgeCheck}
+              iconTile="bg-emerald-500/15"
+              iconText="text-emerald-600 dark:text-emerald-400"
             />
             <AnalyticsCard
               title={translateAnalytics("cardOptionalSpendTitle", "Optional spend")}
               value={format(analytics.optionalSpend)}
               description={subscriptionCountFormatter(analytics.optionalCount)}
+              icon={Layers}
+              iconTile="bg-sky-500/15"
+              iconText="text-sky-600 dark:text-sky-400"
             />
             <AnalyticsCard
               title={translateAnalytics("cardActiveMixTitle", "Active mix")}
@@ -378,6 +408,9 @@ export default function AnalyticsPage() {
                 },
               )}
               description={timeframeLabel}
+              icon={Shapes}
+              iconTile="bg-violet-500/15"
+              iconText="text-violet-600 dark:text-violet-400"
             />
           </section>
 

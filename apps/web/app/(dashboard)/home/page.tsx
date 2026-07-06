@@ -1,5 +1,6 @@
 "use client";
 
+import { Inbox } from "lucide-react";
 import { useCallback, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { DueSoonAlert } from "./_components/due-soon-alert";
@@ -35,6 +36,7 @@ import type {
   SubscriptionFormValues,
 } from "./_constants";
 
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useCurrency } from "@/hooks/use-currency";
@@ -57,7 +59,7 @@ export default function HomeDashboardPage() {
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>("list");
-  const { convert, format, formatDate, language } = useCurrency();
+  const { convert, format, formatIn, formatDate, language } = useCurrency();
   const translate = useMemo(() => createTranslator(language), [language]);
 
   const loadReminderRule = useCallback(
@@ -164,12 +166,15 @@ export default function HomeDashboardPage() {
         RENEWAL_LABELS[subscription.renewalType]?.[renewalLanguage] ?? subscription.renewalType;
 
       const monthlyAmount = normalizeToMonthly(normalizedAmount, subscription.renewalType);
+      // Per-card display uses the subscription's OWN currency (monthly-normalized),
+      // not the display currency — conversion only happens for the aggregate total.
+      const originalMonthlyAmount = normalizeToMonthly(subscription.amount, subscription.renewalType);
 
       return {
         ...subscription,
         normalizedAmount,
         monthlyAmount,
-        displayAmount: format(monthlyAmount),
+        displayAmount: formatIn(originalMonthlyAmount, subscription.currency),
         categoryLabel,
         CategoryIcon,
         daysUntilRenewal,
@@ -179,7 +184,7 @@ export default function HomeDashboardPage() {
         renewalTypeLabel,
       };
     });
-  }, [subscriptions, convert, format, translateCommon, translateHome, language, FallbackIcon]);
+  }, [subscriptions, convert, formatIn, translateCommon, translateHome, language, FallbackIcon]);
 
   const visibleSubscriptions = useMemo(() => {
     const filtered = computedSubscriptions.filter((subscription) => {
@@ -535,8 +540,7 @@ export default function HomeDashboardPage() {
           creationErrorMessage={creationErrorMessage}
           reminderOptions={reminderOptions}
           language={language}
-          convert={convert}
-          format={format}
+          formatIn={formatIn}
           formatDate={formatDate}
           translateHome={translateHome}
           translateCommon={translateCommon}
@@ -571,17 +575,41 @@ export default function HomeDashboardPage() {
             </Button>
           </div>
         ) : visibleSubscriptions.length === 0 ? (
-          <p className="col-span-full text-sm text-muted-foreground">
-            {onlyEssential
-              ? translateHome(
-                  'emptyStateEssential',
-                  'No essential subscriptions yet. Mark one as essential or disable the filter.',
-                )
-              : translateHome(
-                  'emptyStateAll',
-                  'No subscriptions yet. Add your first one to track renewals.',
-                )}
-          </p>
+          <div className="col-span-full">
+            <EmptyState
+              icon={Inbox}
+              title={
+                onlyEssential
+                  ? translateHome(
+                      'emptyStateEssentialTitle',
+                      'No essential subscriptions',
+                    )
+                  : translateHome(
+                      'emptyStateAllTitle',
+                      'No subscriptions yet',
+                    )
+              }
+              description={
+                onlyEssential
+                  ? translateHome(
+                      'emptyStateEssential',
+                      'Mark one as essential or disable the filter to see all subscriptions.',
+                    )
+                  : translateHome(
+                      'emptyStateAll',
+                      'Add your first subscription to start tracking renewals and spend.',
+                    )
+              }
+              action={
+                onlyEssential
+                  ? undefined
+                  : {
+                      label: translateCommon('addSubscription', 'Add subscription'),
+                      onClick: () => setIsFormOpen(true),
+                    }
+              }
+            />
+          </div>
         ) : viewMode === "grid" ? (
           visibleSubscriptions.map((subscription) => (
             <SubscriptionGridCard

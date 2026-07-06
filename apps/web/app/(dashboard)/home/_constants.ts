@@ -115,6 +115,60 @@ export const CATEGORY_ICON_MAP: Record<string, LucideIcon> = {
   other: Shapes,
 };
 
+/**
+ * Per-category color identity. Each category gets a stable tint so the home
+ * grid/list isn't a wall of identical indigo tiles — the eye gets rhythm.
+ * Colors mirror the analytics donut palette (CHART_COLORS) so a category
+ * looks the same across Home and Analytics. Tailwind utility strings so they
+ * drop straight into className; the `accent` is used for left-borders / blobs.
+ */
+export type CategoryColor = { tile: string; text: string; accent: string; blob: string };
+
+export const CATEGORY_COLOR_MAP: Record<string, CategoryColor> = {
+  work: { tile: 'bg-indigo-500/12', text: 'text-indigo-600 dark:text-indigo-400', accent: 'border-l-indigo-500', blob: 'bg-indigo-500/15' },
+  ops: { tile: 'bg-cyan-500/12', text: 'text-cyan-600 dark:text-cyan-400', accent: 'border-l-cyan-500', blob: 'bg-cyan-500/15' },
+  finance: { tile: 'bg-violet-500/12', text: 'text-violet-600 dark:text-violet-400', accent: 'border-l-violet-500', blob: 'bg-violet-500/15' },
+  growth: { tile: 'bg-pink-500/12', text: 'text-pink-600 dark:text-pink-400', accent: 'border-l-pink-500', blob: 'bg-pink-500/15' },
+  media: { tile: 'bg-orange-500/12', text: 'text-orange-600 dark:text-orange-400', accent: 'border-l-orange-500', blob: 'bg-orange-500/15' },
+  ai: { tile: 'bg-teal-500/12', text: 'text-teal-600 dark:text-teal-400', accent: 'border-l-teal-500', blob: 'bg-teal-500/15' },
+  personal: { tile: 'bg-sky-500/12', text: 'text-sky-600 dark:text-sky-400', accent: 'border-l-sky-500', blob: 'bg-sky-500/15' },
+  education: { tile: 'bg-amber-500/12', text: 'text-amber-600 dark:text-amber-400', accent: 'border-l-amber-500', blob: 'bg-amber-500/15' },
+  custom: { tile: 'bg-primary/12', text: 'text-primary', accent: 'border-l-primary', blob: 'bg-primary/10' },
+  other: { tile: 'bg-slate-500/12', text: 'text-slate-600 dark:text-slate-400', accent: 'border-l-slate-500', blob: 'bg-slate-500/15' },
+};
+
+export const getCategoryColor = (category: string): CategoryColor =>
+  CATEGORY_COLOR_MAP[category] ?? CATEGORY_COLOR_MAP.other;
+
+export type AccentVisual = {
+  /** left-border / blob color class */
+  accent: string;
+  /** icon tile background class */
+  tile: string;
+  /** icon text color class */
+  text: string;
+};
+
+/**
+ * Resolve the visual treatment for a subscription. Status takes priority over
+ * category color so semantic states (overdue / due-soon) always read first;
+ * otherwise the card is tinted by its category for visual rhythm.
+ */
+export const getAccentVisual = (subscription: {
+  isOverdue: boolean;
+  isDueSoon: boolean;
+  category: string;
+}): AccentVisual => {
+  if (subscription.isOverdue) {
+    return { accent: 'border-l-destructive', tile: 'bg-destructive/10', text: 'text-destructive' };
+  }
+  if (subscription.isDueSoon) {
+    return { accent: 'border-l-amber-500', tile: 'bg-amber-500/10', text: 'text-amber-600 dark:text-amber-400' };
+  }
+  const color = getCategoryColor(subscription.category);
+  return { accent: color.accent, tile: color.tile, text: color.text };
+};
+
 export const SUBSCRIPTION_ICON_MAP: Record<string, LucideIcon> = {
   briefcase: Briefcase,
   cloud: Cloud,
