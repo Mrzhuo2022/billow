@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint · Typecheck · Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        # Version is read from packageManager in package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit & integration tests
+        # Integration tests need a real Postgres; skip when the secret is
+        # absent (e.g. on forks). GitHub Actions doesn't allow `secrets.*`
+        # in step-level `if` expressions, so we read the value via `env`.
+        if: ${{ env.HAS_DATABASE == 'true' }}
+        env:
+          DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+          HAS_DATABASE: ${{ secrets.TEST_DATABASE_URL != '' }}
+        run: pnpm test
+
+      - name: Build packages & apps
+        # Build needs these env vars to exist but values don't matter for
+        # non-runtime steps — inject real ones when available, otherwise
+        # use harmless placeholders.  (secrets.* resolves to '' when absent)
+        env:
+          DATABASE_URL: ${{ secrets.TEST_DATABASE_URL || 'postgres://placeholder:placeholder@localhost:5432/placeholder' }}
+          BETTER_AUTH_SECRET: ci-placeholder-secret-not-used-in-runtime
+          NEXT_PUBLIC_API_URL: http://localhost:4000
+          BETTER_AUTH_URL: http://localhost:3200
+          WEB_URL: http://localhost:3200
+          CORS_ORIGIN: http://localhost:3200
+        run: pnpm build

@@ -86,7 +86,7 @@ export function AnalyticsCard({
             className={clsx(
               'inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
               delta.positive
-                ? 'bg-emerald-500/10 text-emerald-600'
+                ? 'bg-emerald-800/10 dark:bg-emerald-300/10 text-emerald-800 dark:text-emerald-300'
                 : 'bg-destructive/10 text-destructive',
             )}
           >
@@ -95,7 +95,7 @@ export function AnalyticsCard({
         ) : null}
       </div>
       <div className="mt-3 flex items-end justify-between gap-2">
-        <p className="text-2xl font-bold tabular-nums tracking-tight">{value}</p>
+        <p className="min-w-0 break-words text-xl font-bold tabular-nums tracking-tight sm:text-2xl">{value}</p>
         {spark && spark.length >= 2 ? <Sparkline points={spark} stroke={iconText} /> : null}
       </div>
       {description ? <p className="mt-1.5 text-xs text-muted-foreground">{description}</p> : null}

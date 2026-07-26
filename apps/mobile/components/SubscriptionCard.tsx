@@ -34,7 +34,7 @@ function getIconName(category: string): keyof typeof Ionicons.glyphMap {
 }
 
 export function SubscriptionCard({ subscription, onPress, onDelete, onToggleEssential, onTogglePaid }: Props) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { t, language } = useTranslation();
   const renewalLabel = getRenewalLabel(subscription.nextRenewalAt ?? null, language);
 
@@ -48,7 +48,15 @@ export function SubscriptionCard({ subscription, onPress, onDelete, onToggleEsse
 
   return (
     <Pressable
-      style={({ pressed }) => [styles.card, { backgroundColor: colors.card, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+      style={({ pressed }) => [
+        styles.card,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.borderLight,
+          opacity: pressed ? 0.85 : 1,
+          transform: [{ scale: pressed ? 0.98 : 1 }],
+        },
+      ]}
       onPress={onPress}
     >
       <View style={styles.left}>
@@ -61,13 +69,17 @@ export function SubscriptionCard({ subscription, onPress, onDelete, onToggleEsse
               {subscription.name}
             </Text>
             {subscription.essential && (
-              <View style={styles.essentialBadge}>
-                <Text style={styles.essentialText}>{t('common', 'essentialChip', 'Essential')}</Text>
+              <View style={[styles.badge, { backgroundColor: isDark ? '#453a14' : '#fef3c7' }]}>
+                <Text style={[styles.badgeText, { color: isDark ? '#fcd34d' : '#92400e' }]}>
+                  {t('common', 'essentialChip', 'Essential')}
+                </Text>
               </View>
             )}
             {subscription.isPaid && (
-              <View style={styles.paidBadge}>
-                <Text style={styles.paidText}>{t('common', 'paidLabel', 'Paid')}</Text>
+              <View style={[styles.badge, { backgroundColor: isDark ? '#123d2e' : '#d1fae5' }]}>
+                <Text style={[styles.badgeText, { color: isDark ? '#5eead4' : '#065f46' }]}>
+                  {t('common', 'paidLabel', 'Paid')}
+                </Text>
               </View>
             )}
           </View>
@@ -137,20 +149,12 @@ const styles = StyleSheet.create({
   info: { flex: 1, gap: 2 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
-  essentialBadge: {
-    backgroundColor: '#fef3c7',
+  badge: {
     borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
-  essentialText: { fontSize: 10, color: '#92400e', fontWeight: '600' },
-  paidBadge: {
-    backgroundColor: '#d1fae5',
-    borderRadius: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  paidText: { fontSize: 10, color: '#065f46', fontWeight: '600' },
+  badgeText: { fontSize: 10, fontWeight: '600' },
   category: { fontSize: 12 },
   renewal: { fontSize: 12, fontWeight: '500' },
   right: { alignItems: 'flex-end', gap: 2 },

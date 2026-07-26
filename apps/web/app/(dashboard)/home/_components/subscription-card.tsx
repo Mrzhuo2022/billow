@@ -50,7 +50,7 @@ export const SubscriptionCard = ({
         visual.accent,
         openMenuId === subscription.id
           ? "shadow-lg"
-          : "hover:shadow-md hover:border-border/60 hover:-translate-y-px",
+          : "hover:shadow-md hover:border-border/60 hover:-translate-y-px hover:bg-card",
       )}
     >
       {/* Icon — tinted by status then category for visual rhythm */}
@@ -71,7 +71,7 @@ export const SubscriptionCard = ({
             {subscription.name}
           </h2>
           {subscription.essential && (
-            <span className="inline-flex shrink-0 items-center rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600">
+            <span className="inline-flex shrink-0 items-center rounded bg-emerald-800/10 dark:bg-emerald-300/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
               ★ {translateCommon("essentialChip", "Essential")}
             </span>
           )}
@@ -87,7 +87,7 @@ export const SubscriptionCard = ({
               <span
                 className={clsx(
                   subscription.isOverdue && "text-destructive",
-                  subscription.isDueSoon && "text-amber-600",
+                  subscription.isDueSoon && "text-amber-800 dark:text-amber-300",
                 )}
               >
                 {countdownLabel}

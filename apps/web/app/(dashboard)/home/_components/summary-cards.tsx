@@ -27,9 +27,11 @@ export const SummaryCards = ({ summary, translateHome, translateCommon }: Summar
   const hasAttention = attentionCount > 0;
 
   return (
-    <section className="grid gap-3 md:grid-cols-[2fr_1fr_1fr]">
+    // Mobile: hero spans full width, the two small cards share a row beneath
+    // it — the summary block stays compact instead of a three-tall stack.
+    <section className="grid grid-cols-2 gap-3 md:grid-cols-[2fr_1fr_1fr]">
       {/* Hero: monthly spend — larger, gradient, carries the primary number */}
-      <article className="stat-card relative overflow-hidden bg-gradient-to-br from-primary/8 via-card to-card">
+      <article className="stat-card relative col-span-2 overflow-hidden bg-gradient-to-br from-primary/10 via-card to-card ring-1 ring-inset ring-primary/10 md:col-span-1">
         <div
           className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-primary/10 blur-3xl"
           aria-hidden
@@ -55,7 +57,7 @@ export const SummaryCards = ({ summary, translateHome, translateCommon }: Summar
                 'ml-auto hidden shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset sm:inline-flex',
                 summary.overdueCount > 0
                   ? 'bg-destructive/10 text-destructive ring-destructive/25'
-                  : 'bg-amber-500/10 text-amber-600 ring-amber-500/25',
+                  : 'bg-amber-700/10 dark:bg-amber-300/10 text-amber-800 dark:text-amber-300 ring-amber-700/20 dark:ring-amber-300/20',
               )}
             >
               {summary.overdueCount > 0 ? (
@@ -71,8 +73,8 @@ export const SummaryCards = ({ summary, translateHome, translateCommon }: Summar
 
       {/* Essential items */}
       <article className="stat-card flex items-center gap-3.5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-emerald-500/5">
-          <BadgeCheck className="h-5 w-5 text-emerald-500" />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-800/10 to-emerald-800/5 dark:from-emerald-300/10 dark:to-emerald-300/5">
+          <BadgeCheck className="h-5 w-5 text-emerald-700 dark:text-emerald-300" />
         </div>
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted-foreground">

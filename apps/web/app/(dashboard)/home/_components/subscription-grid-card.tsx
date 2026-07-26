@@ -47,7 +47,7 @@ export const SubscriptionGridCard = ({
   const blobColor = subscription.isOverdue
     ? "bg-destructive/15"
     : subscription.isDueSoon
-      ? "bg-amber-500/15"
+      ? "bg-amber-700/10 dark:bg-amber-300/10"
       : getCategoryColor(subscription.category).blob;
 
   return (
@@ -120,7 +120,7 @@ export const SubscriptionGridCard = ({
       {/* Tags */}
       <div className="mt-4 flex flex-wrap gap-1.5">
         {subscription.essential && (
-          <span className="rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 ring-1 ring-inset ring-emerald-500/25">
+          <span className="rounded-full bg-emerald-800/10 dark:bg-emerald-300/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 ring-1 ring-inset ring-emerald-800/20 dark:ring-emerald-300/20">
             ★ {translateCommon("essentialChip", "Essential")}
           </span>
         )}
@@ -134,7 +134,7 @@ export const SubscriptionGridCard = ({
               subscription.isOverdue
                 ? "bg-destructive/10 text-destructive ring-destructive/25"
                 : subscription.isDueSoon
-                  ? "bg-amber-500/10 text-amber-600 ring-amber-500/25"
+                  ? "bg-amber-700/10 dark:bg-amber-300/10 text-amber-800 dark:text-amber-300 ring-amber-700/20 dark:ring-amber-300/20"
                   : "bg-muted/40 text-muted-foreground ring-muted-foreground/20",
             )}
           >

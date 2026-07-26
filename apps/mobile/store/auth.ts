@@ -1,5 +1,6 @@
-import type { User } from '@billow/types';
 import { create } from 'zustand';
+
+import type { User } from '@billow/types';
 
 import * as authService from '@/lib/auth-service';
 

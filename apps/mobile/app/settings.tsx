@@ -263,8 +263,8 @@ export default function SettingsScreen() {
               <Switch
                 value={reminderChannels.includes(ch.value)}
                 onValueChange={() => toggleReminderChannel(ch.value)}
-                trackColor={{ false: colors.border, true: '#c7d2fe' }}
-                thumbColor={reminderChannels.includes(ch.value) ? '#6366f1' : '#f4f4f5'}
+                trackColor={{ false: colors.border, true: colors.primaryLight }}
+                thumbColor={reminderChannels.includes(ch.value) ? colors.primary : '#f4f4f5'}
               />
             </View>
           ))}

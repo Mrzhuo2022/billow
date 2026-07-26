@@ -65,6 +65,33 @@ export function getRenewalLabel(nextRenewalAt: string | null, locale: string = '
 }
 
 /**
+ * Advance an ISO renewal date by one renewal period. Unknown/custom types
+ * default to one month so a "mark as paid" action always moves forward.
+ */
+export function calculateNextRenewalDate(nextRenewalDate: string, renewalType: string): string {
+  const next = new Date(nextRenewalDate);
+
+  switch (renewalType) {
+    case 'quarterly':
+      next.setMonth(next.getMonth() + 3);
+      break;
+    case 'semiannual':
+      next.setMonth(next.getMonth() + 6);
+      break;
+    case 'annual':
+      next.setFullYear(next.getFullYear() + 1);
+      break;
+    case 'monthly':
+    case 'custom':
+    default:
+      next.setMonth(next.getMonth() + 1);
+      break;
+  }
+
+  return next.toISOString();
+}
+
+/**
  * Calculate next renewal date based on current date and renewal type
  */
 export function calculateNextRenewal(baseDate: Date, renewalType: string): Date {

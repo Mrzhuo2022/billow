@@ -124,17 +124,20 @@ export const CATEGORY_ICON_MAP: Record<string, LucideIcon> = {
  */
 export type CategoryColor = { tile: string; text: string; accent: string; blob: string };
 
+// Muted, desaturated tones (steel / sage / terracotta / ochre) instead of
+// saturated "dashboard rainbow" hues — enough differentiation for rhythm
+// while staying quiet and editorial.
 export const CATEGORY_COLOR_MAP: Record<string, CategoryColor> = {
-  work: { tile: 'bg-indigo-500/12', text: 'text-indigo-600 dark:text-indigo-400', accent: 'border-l-indigo-500', blob: 'bg-indigo-500/15' },
-  ops: { tile: 'bg-cyan-500/12', text: 'text-cyan-600 dark:text-cyan-400', accent: 'border-l-cyan-500', blob: 'bg-cyan-500/15' },
-  finance: { tile: 'bg-violet-500/12', text: 'text-violet-600 dark:text-violet-400', accent: 'border-l-violet-500', blob: 'bg-violet-500/15' },
-  growth: { tile: 'bg-pink-500/12', text: 'text-pink-600 dark:text-pink-400', accent: 'border-l-pink-500', blob: 'bg-pink-500/15' },
-  media: { tile: 'bg-orange-500/12', text: 'text-orange-600 dark:text-orange-400', accent: 'border-l-orange-500', blob: 'bg-orange-500/15' },
-  ai: { tile: 'bg-teal-500/12', text: 'text-teal-600 dark:text-teal-400', accent: 'border-l-teal-500', blob: 'bg-teal-500/15' },
-  personal: { tile: 'bg-sky-500/12', text: 'text-sky-600 dark:text-sky-400', accent: 'border-l-sky-500', blob: 'bg-sky-500/15' },
-  education: { tile: 'bg-amber-500/12', text: 'text-amber-600 dark:text-amber-400', accent: 'border-l-amber-500', blob: 'bg-amber-500/15' },
-  custom: { tile: 'bg-primary/12', text: 'text-primary', accent: 'border-l-primary', blob: 'bg-primary/10' },
-  other: { tile: 'bg-slate-500/12', text: 'text-slate-600 dark:text-slate-400', accent: 'border-l-slate-500', blob: 'bg-slate-500/15' },
+  work: { tile: 'bg-blue-800/10 dark:bg-blue-300/10', text: 'text-blue-800 dark:text-blue-300', accent: 'border-l-blue-800/70 dark:border-l-blue-300/70', blob: 'bg-blue-800/10' },
+  ops: { tile: 'bg-teal-800/10 dark:bg-teal-300/10', text: 'text-teal-800 dark:text-teal-300', accent: 'border-l-teal-800/70 dark:border-l-teal-300/70', blob: 'bg-teal-800/10' },
+  finance: { tile: 'bg-emerald-800/10 dark:bg-emerald-300/10', text: 'text-emerald-800 dark:text-emerald-300', accent: 'border-l-emerald-800/70 dark:border-l-emerald-300/70', blob: 'bg-emerald-800/10' },
+  growth: { tile: 'bg-rose-800/10 dark:bg-rose-300/10', text: 'text-rose-800 dark:text-rose-300', accent: 'border-l-rose-800/70 dark:border-l-rose-300/70', blob: 'bg-rose-800/10' },
+  media: { tile: 'bg-orange-800/10 dark:bg-orange-300/10', text: 'text-orange-800 dark:text-orange-300', accent: 'border-l-orange-800/70 dark:border-l-orange-300/70', blob: 'bg-orange-800/10' },
+  ai: { tile: 'bg-slate-700/10 dark:bg-slate-300/10', text: 'text-slate-700 dark:text-slate-300', accent: 'border-l-slate-700/70 dark:border-l-slate-300/70', blob: 'bg-slate-700/10' },
+  personal: { tile: 'bg-stone-600/10 dark:bg-stone-300/10', text: 'text-stone-600 dark:text-stone-300', accent: 'border-l-stone-600/70 dark:border-l-stone-300/70', blob: 'bg-stone-600/10' },
+  education: { tile: 'bg-amber-800/10 dark:bg-amber-300/10', text: 'text-amber-800 dark:text-amber-300', accent: 'border-l-amber-800/70 dark:border-l-amber-300/70', blob: 'bg-amber-800/10' },
+  custom: { tile: 'bg-primary/10', text: 'text-primary', accent: 'border-l-primary/70', blob: 'bg-primary/10' },
+  other: { tile: 'bg-zinc-600/10 dark:bg-zinc-300/10', text: 'text-zinc-600 dark:text-zinc-300', accent: 'border-l-zinc-600/70 dark:border-l-zinc-300/70', blob: 'bg-zinc-600/10' },
 };
 
 export const getCategoryColor = (category: string): CategoryColor =>
@@ -163,7 +166,7 @@ export const getAccentVisual = (subscription: {
     return { accent: 'border-l-destructive', tile: 'bg-destructive/10', text: 'text-destructive' };
   }
   if (subscription.isDueSoon) {
-    return { accent: 'border-l-amber-500', tile: 'bg-amber-500/10', text: 'text-amber-600 dark:text-amber-400' };
+    return { accent: 'border-l-amber-700/70 dark:border-l-amber-300/70', tile: 'bg-amber-700/10 dark:bg-amber-300/10', text: 'text-amber-800 dark:text-amber-300' };
   }
   const color = getCategoryColor(subscription.category);
   return { accent: color.accent, tile: color.tile, text: color.text };
@@ -276,62 +279,10 @@ export type DecoratedSubscription = Subscription & {
   renewalTypeLabel: string;
 };
 
-/**
- * 将订阅金额归一化到月度
- * @param amount 金额
- * @param renewalType 续费类型
- * @returns 月度金额
- */
-export const normalizeToMonthly = (amount: number, renewalType: string): number => {
-  switch (renewalType) {
-    case 'monthly':
-      return amount;
-    case 'quarterly':
-      return amount / 3;
-    case 'semiannual':
-      return amount / 6;
-    case 'annual':
-      return amount / 12;
-    default:
-      return amount;
-  }
-};
+// 月度归一化与续费日期计算统一由 @billow/utils 提供，避免多端实现漂移。
+export { normalizeToMonthly, calculateNextRenewalDate } from '@billow/utils';
 
 export const getTodayDateInputValue = () => new Date().toISOString().slice(0, 10);
-
-/**
- * 根据续费类型计算下次续费日期
- * @param nextRenewalDate 当前的下次续费日期
- * @param renewalType 续费类型（monthly/quarterly/semiannual/annual）
- * @returns 延长一个周期后的新续费日期
- */
-export const calculateNextRenewalDate = (nextRenewalDate: string, renewalType: string): string => {
-  const current = new Date(nextRenewalDate);
-  const next = new Date(current);
-
-  switch (renewalType) {
-    case 'monthly':
-      next.setMonth(next.getMonth() + 1);
-      break;
-    case 'quarterly':
-      next.setMonth(next.getMonth() + 3);
-      break;
-    case 'semiannual':
-      next.setMonth(next.getMonth() + 6);
-      break;
-    case 'annual':
-      next.setFullYear(next.getFullYear() + 1);
-      break;
-    case 'custom':
-      // 自定义周期默认按月处理
-      next.setMonth(next.getMonth() + 1);
-      break;
-    default:
-      next.setMonth(next.getMonth() + 1);
-  }
-
-  return next.toISOString();
-};
 
 export const createInitialFormValues = (): SubscriptionFormValues => ({
   name: '',

@@ -32,13 +32,16 @@ const authProxyRoutes: FastifyPluginAsync = async (fastify) => {
 
       // Forward status and response body
       const contentType = response.headers.get('content-type');
-      const setCookie = response.headers.get('set-cookie');
+      // getSetCookie() preserves each Set-Cookie header separately —
+      // `get('set-cookie')` would join them with ", " which browsers cannot
+      // parse back into individual cookies.
+      const setCookies = response.headers.getSetCookie();
 
       if (contentType) {
         void reply.header('content-type', contentType);
       }
-      if (setCookie) {
-        void reply.header('set-cookie', setCookie);
+      if (setCookies.length > 0) {
+        void reply.header('set-cookie', setCookies);
       }
 
       const body = await response.text();

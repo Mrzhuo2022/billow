@@ -1,7 +1,8 @@
-import type { Session, User } from '@billow/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { API_URL } from './config';
+
+import type { Session, User } from '@billow/types';
 
 export type { User, Session };
 

@@ -14,7 +14,7 @@ export function SummaryCard({ title, value, subtitle, accent }: Props) {
   const accentColor = accent ?? colors.primary;
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.card }]}>
+    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.borderLight }]}>
       <Text style={[styles.title, { color: colors.textSecondary }]}>{title}</Text>
       <Text style={[styles.value, { color: accentColor }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
       {subtitle ? <Text style={[styles.subtitle, { color: colors.textMuted }]} numberOfLines={1}>{subtitle}</Text> : null}
@@ -25,12 +25,13 @@ export function SummaryCard({ title, value, subtitle, accent }: Props) {
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    borderRadius: 12,
+    borderRadius: 14,
+    borderWidth: 1,
     padding: 12,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
     elevation: 2,
   },
   title: { fontSize: 11, marginBottom: 6, fontWeight: '500' },

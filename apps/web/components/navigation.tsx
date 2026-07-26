@@ -38,7 +38,7 @@ export function Navigation() {
   );
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-border/40 bg-background/80 shadow-[0_1px_12px_-6px_hsl(var(--primary)/0.15)] backdrop-blur-xl">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3.5 lg:px-6">
         <Link href="/" className="flex items-center gap-2.5 transition-opacity hover:opacity-80">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-primary/80 shadow-md shadow-primary/25">
@@ -56,9 +56,9 @@ export function Navigation() {
                 href={link.href}
                 aria-current={isActive ? "page" : undefined}
                 className={clsx(
-                  "flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200",
+                  "relative flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200",
                   isActive
-                    ? "bg-primary/10 text-primary shadow-sm shadow-primary/5"
+                    ? "bg-primary/10 text-primary shadow-sm shadow-primary/5 after:absolute after:inset-x-3 after:-bottom-[calc(0.875rem+1px)] after:h-0.5 after:rounded-full after:bg-primary"
                     : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
                 )}
               >

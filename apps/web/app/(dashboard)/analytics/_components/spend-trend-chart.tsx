@@ -128,7 +128,7 @@ export function SpendTrendChart({
               className={clsx(
                 "rounded-full px-2 py-0.5 text-[11px] font-semibold",
                 deltaDirection > 0
-                  ? "bg-emerald-500/15 text-emerald-600"
+                  ? "bg-emerald-800/10 dark:bg-emerald-300/10 text-emerald-800 dark:text-emerald-300"
                   : deltaDirection < 0
                     ? "bg-destructive/10 text-destructive"
                     : "bg-muted/50 text-muted-foreground",

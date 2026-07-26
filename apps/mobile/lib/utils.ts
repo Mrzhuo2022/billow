@@ -4,6 +4,8 @@ export {
   convertCurrency,
   formatCurrency,
   getRenewalDivisor,
+  normalizeToMonthly,
+  MONTHLY_FACTORS,
   formatDate,
   safeFormatDate,
   getDaysUntilRenewal,

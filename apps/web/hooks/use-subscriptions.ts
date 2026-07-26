@@ -54,33 +54,74 @@ type UpdateMutationVariables = {
   reminderRuleId?: string | null;
 };
 
+type OptimisticContext = { previous: Subscription[] | undefined };
+
 /**
- * 更新订阅
+ * 更新订阅（乐观更新：本地缓存立即生效，失败时回滚）
  */
-export function useUpdateSubscription(): UseMutationResult<Subscription, Error, UpdateMutationVariables> {
+export function useUpdateSubscription(): UseMutationResult<Subscription, Error, UpdateMutationVariables, OptimisticContext> {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, input, reminderRuleId }) => {
       const adapter = getStorageAdapter();
       return adapter.update(id, input, { reminderRuleId });
     },
-    onSuccess: async () => {
+    onMutate: async ({ id, input }) => {
+      await queryClient.cancelQueries({ queryKey: SUBSCRIPTIONS_QUERY_KEY });
+      const previous = queryClient.getQueryData<Subscription[]>(SUBSCRIPTIONS_QUERY_KEY);
+      if (previous) {
+        // UpdateSubscriptionInput allows explicit nulls (clear the field) while
+        // Subscription models cleared fields as undefined — normalize here.
+        const patch = Object.fromEntries(
+          Object.entries(input).map(([key, value]) => [key, value ?? undefined]),
+        ) as Partial<Subscription>;
+        queryClient.setQueryData<Subscription[]>(
+          SUBSCRIPTIONS_QUERY_KEY,
+          previous.map((subscription) =>
+            subscription.id === id ? { ...subscription, ...patch } : subscription,
+          ),
+        );
+      }
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(SUBSCRIPTIONS_QUERY_KEY, context.previous);
+      }
+    },
+    onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_QUERY_KEY });
     },
   });
 }
 
 /**
- * 删除订阅
+ * 删除订阅（乐观更新：立即从列表移除，失败时回滚）
  */
-export function useDeleteSubscription(): UseMutationResult<void, Error, { id: string }> {
+export function useDeleteSubscription(): UseMutationResult<void, Error, { id: string }, OptimisticContext> {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id }) => {
       const adapter = getStorageAdapter();
       return adapter.delete(id);
     },
-    onSuccess: async () => {
+    onMutate: async ({ id }) => {
+      await queryClient.cancelQueries({ queryKey: SUBSCRIPTIONS_QUERY_KEY });
+      const previous = queryClient.getQueryData<Subscription[]>(SUBSCRIPTIONS_QUERY_KEY);
+      if (previous) {
+        queryClient.setQueryData<Subscription[]>(
+          SUBSCRIPTIONS_QUERY_KEY,
+          previous.filter((subscription) => subscription.id !== id),
+        );
+      }
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(SUBSCRIPTIONS_QUERY_KEY, context.previous);
+      }
+    },
+    onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_QUERY_KEY });
     },
   });

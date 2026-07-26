@@ -258,7 +258,7 @@ export default function ProfilePage() {
         </div>
       ) : (
         <>
-          <section className="grid gap-4 md:grid-cols-3">
+          <section className="grid grid-cols-3 gap-3 sm:gap-4">
             <ProfileSummaryCard
               title={translateProfile("summaryTotal", "Total subscriptions")}
               value={counts.total.toString()}

@@ -1,9 +1,16 @@
 # i18n 国际化系统
 
+> **注意**：字典与翻译器的唯一来源是共享包 `packages/i18n`（`@billow/i18n`），Web 与 Mobile 共用。
+> 本目录的 `index.ts` 仅做 re-export，保持 `@/i18n` 导入路径兼容。修改文案请编辑
+> `packages/i18n/src/locales/{zh,en}.json`，然后运行 `pnpm i18n:check`。
+
 ## 📁 文件结构
 
 ```
 apps/web/i18n/
+├── index.ts           # re-export 自 @billow/i18n
+
+packages/i18n/src/
 ├── index.ts           # 翻译系统核心逻辑
 ├── locales/
 │   ├── zh.json        # 简体中文翻译

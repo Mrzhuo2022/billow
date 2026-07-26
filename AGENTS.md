@@ -51,7 +51,7 @@ All four are invoked through `@billow/api` with `--schema ../../infrastructure/d
 
 ### i18n
 
-Locales live in `apps/web/i18n/locales/` (`en.json`, `zh.json`). After editing them, run `pnpm i18n:check` — the check fails on missing or extra keys.
+Locales live in `packages/i18n/src/locales/` (`en.json`, `zh.json`), shared by web and mobile via `@billow/i18n` (`apps/web/i18n/index.ts` is just a re-export). After editing them, run `pnpm i18n:check` — the check fails on missing or extra keys.
 
 ## Architecture boundaries (do not violate)
 

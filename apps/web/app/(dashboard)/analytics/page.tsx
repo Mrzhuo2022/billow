@@ -371,14 +371,14 @@ export default function AnalyticsPage() {
         />
       ) : (
         <>
-          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <AnalyticsCard
               title={translateAnalytics("cardTotalSpendTitle", "Total spend")}
               value={format(analytics.totalSpend)}
               description={timeframeLabel}
               icon={Wallet}
-              iconTile="bg-indigo-500/15"
-              iconText="text-indigo-600 dark:text-indigo-400"
+              iconTile="bg-primary/10"
+              iconText="text-primary"
               spark={analytics.trendPoints.map((p) => p.value)}
             />
             <AnalyticsCard
@@ -386,16 +386,16 @@ export default function AnalyticsPage() {
               value={format(analytics.essentialSpend)}
               description={subscriptionCountFormatter(analytics.essentialCount)}
               icon={BadgeCheck}
-              iconTile="bg-emerald-500/15"
-              iconText="text-emerald-600 dark:text-emerald-400"
+              iconTile="bg-emerald-800/10 dark:bg-emerald-300/10"
+              iconText="text-emerald-800 dark:text-emerald-300"
             />
             <AnalyticsCard
               title={translateAnalytics("cardOptionalSpendTitle", "Optional spend")}
               value={format(analytics.optionalSpend)}
               description={subscriptionCountFormatter(analytics.optionalCount)}
               icon={Layers}
-              iconTile="bg-sky-500/15"
-              iconText="text-sky-600 dark:text-sky-400"
+              iconTile="bg-blue-800/10 dark:bg-blue-300/10"
+              iconText="text-blue-800 dark:text-blue-300"
             />
             <AnalyticsCard
               title={translateAnalytics("cardActiveMixTitle", "Active mix")}
@@ -409,8 +409,8 @@ export default function AnalyticsPage() {
               )}
               description={timeframeLabel}
               icon={Shapes}
-              iconTile="bg-violet-500/15"
-              iconText="text-violet-600 dark:text-violet-400"
+              iconTile="bg-stone-600/10 dark:bg-stone-300/10"
+              iconText="text-stone-600 dark:text-stone-300"
             />
           </section>
 

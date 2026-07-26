@@ -8,7 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const LOCALES_DIR = path.join(__dirname, '../apps/web/i18n/locales');
+const LOCALES_DIR = path.join(__dirname, '../packages/i18n/src/locales');
 const COLORS = {
   reset: '\x1b[0m',
   green: '\x1b[32m',

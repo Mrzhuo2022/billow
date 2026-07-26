@@ -2,13 +2,12 @@ import { randomUUID } from 'node:crypto';
 
 import { RMB_CONVERSION_RATES } from '@billow/types';
 
-import { pool, subscriptionColumns, type SubscriptionRow } from '../db';
-import { mapRowToSubscription } from '../mappers';
+import { pool } from '../db';
 import { getDecoratedApp } from '../types';
 import { requireUserId } from '../user';
 
-import type { AnalyticsSummary } from '@billow/types';
 import type { ExportJobRecord } from '../types';
+import type { AnalyticsSummary } from '@billow/types';
 import type { FastifyPluginAsync } from 'fastify';
 
 const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
@@ -48,69 +47,78 @@ const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
     const q = (request.query ?? {}) as Record<string, string | undefined>;
     const period = q.period ?? 'monthly';
 
-    let rows: SubscriptionRow[];
+    const conditions = ['user_id = $1'];
+    const values: unknown[] = [userId, JSON.stringify(fxRates.rates)];
     if (period === 'monthly') {
       const now = new Date();
       const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
       const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
-      const { rows: result } = await pool.query<SubscriptionRow>(
-        `SELECT ${subscriptionColumns} FROM subscriptions WHERE user_id = $1 AND created_at >= $2 AND created_at < $3`,
-        [userId, start.toISOString(), next.toISOString()],
-      );
-      rows = result;
-    } else {
-      const { rows: result } = await pool.query<SubscriptionRow>(
-        `SELECT ${subscriptionColumns} FROM subscriptions WHERE user_id = $1`,
-        [userId],
-      );
-      rows = result;
+      values.push(start.toISOString(), next.toISOString());
+      conditions.push('created_at >= $3', 'created_at < $4');
     }
 
+    // Aggregation is pushed down to Postgres. Amounts are normalized to CNY
+    // minor units per row (ROUND(amount * rate * 100)) — matching the previous
+    // JS Math.round-per-row behaviour — then summed. GROUPING SETS yields the
+    // grand total plus per-category and per-currency breakdowns in one scan.
+    type AggregateRow = {
+      g_cat: number;
+      g_cur: number;
+      category: string | null;
+      currency: string | null;
+      count: number;
+      total_minor: string;
+      active_count: number | null;
+      essential_count: number | null;
+      due_soon_count: number | null;
+    };
+
+    const { rows } = await pool.query<AggregateRow>(
+      `
+      SELECT
+        GROUPING(category)::int AS g_cat,
+        GROUPING(currency)::int AS g_cur,
+        category,
+        currency,
+        COUNT(*)::int AS count,
+        COALESCE(SUM(ROUND(amount * COALESCE(($2::jsonb ->> currency)::numeric, 1) * 100)), 0)::bigint AS total_minor,
+        COUNT(*) FILTER (WHERE status = 'active')::int AS active_count,
+        COUNT(*) FILTER (WHERE essential)::int AS essential_count,
+        COUNT(*) FILTER (
+          WHERE next_renewal_at >= NOW() AND next_renewal_at <= NOW() + interval '7 days'
+        )::int AS due_soon_count
+      FROM subscriptions
+      WHERE ${conditions.join(' AND ')}
+      GROUP BY GROUPING SETS ((), (category), (currency))
+      `,
+      values,
+    );
+
     let totalMonthly = 0;
-    let totalYearly = 0;
     let activeCount = 0;
     let essentialCount = 0;
     let dueSoonCount = 0;
     const byCategory: Record<string, { count: number; total: number }> = {};
     const byCurrency: Record<string, { count: number; total: number }> = {};
 
-    const now = Date.now();
-    const dueSoonWindowMs = 7 * 24 * 60 * 60 * 1000;
-
     for (const row of rows) {
-      const subscription = mapRowToSubscription(row);
-      const rate = fxRates.rates[subscription.currency] ?? 1;
-      // Normalize every amount to CNY minor units for a single comparable total.
-      const amountMinor = Math.round(subscription.amount * rate * 100);
-
-      totalMonthly += amountMinor;
-      totalYearly += amountMinor * 12;
-
-      if (subscription.status === 'active') {
-        activeCount += 1;
+      const total = Number(row.total_minor);
+      if (row.g_cat === 1 && row.g_cur === 1) {
+        // Grand total row.
+        totalMonthly = total;
+        activeCount = row.active_count ?? 0;
+        essentialCount = row.essential_count ?? 0;
+        dueSoonCount = row.due_soon_count ?? 0;
+      } else if (row.g_cat === 0 && row.category !== null) {
+        byCategory[row.category] = { count: row.count, total };
+      } else if (row.g_cur === 0 && row.currency !== null) {
+        byCurrency[row.currency] = { count: row.count, total };
       }
-      if (subscription.essential) {
-        essentialCount += 1;
-      }
-      if (subscription.nextRenewalAt) {
-        const renewalMs = new Date(subscription.nextRenewalAt).getTime();
-        if (renewalMs >= now && renewalMs - now <= dueSoonWindowMs) {
-          dueSoonCount += 1;
-        }
-      }
-
-      const categoryBucket = (byCategory[subscription.category] ??= { count: 0, total: 0 });
-      categoryBucket.count += 1;
-      categoryBucket.total += amountMinor;
-
-      const currencyBucket = (byCurrency[subscription.currency] ??= { count: 0, total: 0 });
-      currencyBucket.count += 1;
-      currencyBucket.total += amountMinor;
     }
 
     const summary: AnalyticsSummary = {
       totalMonthly,
-      totalYearly,
+      totalYearly: totalMonthly * 12,
       activeCount,
       essentialCount,
       dueSoonCount,

@@ -28,7 +28,7 @@ export const DueSoonAlert = ({ dueSoonSubscriptions, translateHome }: DueSoonAle
         <div
           className={clsx(
             "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
-            hasOverdue ? "bg-destructive/10 text-destructive" : "bg-amber-500/10 text-amber-600",
+            hasOverdue ? "bg-destructive/10 text-destructive" : "bg-amber-500/10 text-amber-600 dark:text-amber-400",
           )}
         >
           {hasOverdue ? (
@@ -38,7 +38,7 @@ export const DueSoonAlert = ({ dueSoonSubscriptions, translateHome }: DueSoonAle
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className={clsx("text-sm font-semibold", hasOverdue ? "text-destructive" : "text-amber-700")}>
+          <p className={clsx("text-sm font-semibold", hasOverdue ? "text-destructive" : "text-amber-700 dark:text-amber-300")}>
             {translateHome('dueSoonSectionTitle', 'Renewals due soon')}
           </p>
         </div>
@@ -47,7 +47,7 @@ export const DueSoonAlert = ({ dueSoonSubscriptions, translateHome }: DueSoonAle
             "rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ring-1 ring-inset",
             hasOverdue
               ? "bg-destructive/10 text-destructive ring-destructive/25"
-              : "bg-amber-500/10 text-amber-600 ring-amber-500/25",
+              : "bg-amber-500/10 text-amber-600 dark:text-amber-400 ring-amber-500/25",
           )}
         >
           {dueSoonSubscriptions.length}
@@ -69,7 +69,7 @@ export const DueSoonAlert = ({ dueSoonSubscriptions, translateHome }: DueSoonAle
                 "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
                 subscription.isOverdue
                   ? "bg-destructive/10 text-destructive"
-                  : "bg-amber-500/10 text-amber-600",
+                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400",
               )}
             >
               <subscription.CategoryIcon className="h-3.5 w-3.5" />
@@ -79,7 +79,7 @@ export const DueSoonAlert = ({ dueSoonSubscriptions, translateHome }: DueSoonAle
               <p
                 className={clsx(
                   "text-[11px] font-semibold",
-                  subscription.isOverdue ? "text-destructive" : "text-amber-600",
+                  subscription.isOverdue ? "text-destructive" : "text-amber-600 dark:text-amber-400",
                 )}
               >
                 {subscription.renewalCountdownLabel}

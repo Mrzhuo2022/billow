@@ -1,9 +1,10 @@
 import { APIClient } from '@billow/api-client';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { API_URL } from './config';
+
 import type { Subscription, ReminderRule, CreateSubscriptionInput, UpdateSubscriptionInput, AnalyticsSummary } from '@billow/types';
 
-import { API_URL } from './config';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 

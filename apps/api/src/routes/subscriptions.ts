@@ -93,9 +93,33 @@ const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
     const userId = await requireUserId(request, reply);
     if (!userId) return;
 
+    // Opt-in pagination: `limit`/`offset` query params. Omitting them keeps
+    // the legacy full-list behaviour that existing clients rely on.
+    const q = (request.query ?? {}) as { limit?: string; offset?: string };
+    const values: unknown[] = [userId];
+    let pagination = '';
+
+    if (q.limit !== undefined) {
+      const limit = Number(q.limit);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 500) {
+        return reply.code(400).send({ message: 'limit must be an integer between 1 and 500' });
+      }
+      values.push(limit);
+      pagination += ` LIMIT $${values.length}`;
+    }
+
+    if (q.offset !== undefined) {
+      const offset = Number(q.offset);
+      if (!Number.isInteger(offset) || offset < 0) {
+        return reply.code(400).send({ message: 'offset must be a non-negative integer' });
+      }
+      values.push(offset);
+      pagination += ` OFFSET $${values.length}`;
+    }
+
     const { rows } = await pool.query<SubscriptionRow>(
-      `SELECT ${subscriptionColumns} FROM subscriptions WHERE user_id = $1 ORDER BY created_at DESC`,
-      [userId],
+      `SELECT ${subscriptionColumns} FROM subscriptions WHERE user_id = $1 ORDER BY created_at DESC${pagination}`,
+      values,
     );
 
     return reply.send({ data: rows.map(mapRowToSubscription) });

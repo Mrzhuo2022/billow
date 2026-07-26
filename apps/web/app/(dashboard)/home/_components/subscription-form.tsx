@@ -374,7 +374,7 @@ export function SubscriptionForm({
                 <span className={clsx(
                   'rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset',
                   formValues.essential
-                    ? 'bg-emerald-500/12 text-emerald-600 ring-emerald-500/25'
+                    ? 'bg-emerald-800/10 dark:bg-emerald-300/10 text-emerald-800 dark:text-emerald-300 ring-emerald-800/20 dark:ring-emerald-300/20'
                     : 'bg-muted/50 text-muted-foreground ring-muted-foreground/20',
                 )}>
                   {essentialLabel}

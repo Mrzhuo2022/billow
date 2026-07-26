@@ -34,6 +34,22 @@ export function getRenewalDivisor(renewalType: string): number {
 }
 
 /**
+ * Multiplicative factors mapping a renewal-period amount to its monthly
+ * equivalent (inverse of RENEWAL_DIVISORS). Shared by web and mobile
+ * analytics so the normalisation stays consistent across clients.
+ */
+export const MONTHLY_FACTORS: Record<string, number> = Object.fromEntries(
+  Object.entries(RENEWAL_DIVISORS).map(([key, divisor]) => [key, 1 / divisor]),
+);
+
+/**
+ * Normalize an amount for a given renewal type to its monthly equivalent
+ */
+export function normalizeToMonthly(amount: number, renewalType: string): number {
+  return amount / getRenewalDivisor(renewalType);
+}
+
+/**
  * Format currency amount for display
  */
 export function formatCurrency(amount: number, currency: string, locale: string = 'en-US'): string {

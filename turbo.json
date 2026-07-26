@@ -1,24 +1,40 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalEnv": [
-    "LOG_LEVEL",
-    "HOST",
-    "PORT",
-    "API_URL",
-    "CORS_ORIGIN",
-    "DATABASE_URL",
-    "NODE_ENV",
-    "NEXT_PUBLIC_API_URL",
-    "EXPO_PUBLIC_API_URL",
-    "BETTER_AUTH_URL",
-    "WEB_URL",
-    "npm_package_version"
-  ],
+  "globalEnv": ["NODE_ENV", "DATABASE_URL", "npm_package_version"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", "build/**"],
       "cache": true
+    },
+    "@billow/web#build": {
+      "dependsOn": ["^build"],
+      "env": [
+        "NEXT_PUBLIC_API_URL",
+        "BETTER_AUTH_URL",
+        "BETTER_AUTH_SECRET",
+        "AUTH_SECRET",
+        "WEB_URL"
+      ],
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        "!.next/dev/**",
+        "!.next/diagnostics/**",
+        "!.next/node_modules/**"
+      ],
+      "cache": true
+    },
+    "@billow/api#build": {
+      "dependsOn": ["^build"],
+      "env": ["LOG_LEVEL", "HOST", "PORT", "API_URL", "CORS_ORIGIN", "WEB_URL"],
+      "outputs": ["dist/**"],
+      "cache": true
+    },
+    "@billow/mobile#build": {
+      "dependsOn": ["^build"],
+      "env": ["EXPO_PUBLIC_API_URL"],
+      "outputs": []
     },
     "dev": {
       "cache": false
@@ -27,7 +43,8 @@
       "outputs": []
     },
     "test": {
-      "dependsOn": ["^test"],
+      "dependsOn": ["^build"],
+      "env": ["LOG_LEVEL", "HOST", "PORT", "API_URL", "CORS_ORIGIN", "WEB_URL"],
       "outputs": []
     },
     "typecheck": {

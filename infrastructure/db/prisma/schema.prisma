@@ -58,6 +58,7 @@ model AuthSession {
   userId    String
   user      AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
   @@map("auth_sessions")
 }
 
@@ -79,6 +80,7 @@ model AuthAccount {
   updatedAt             DateTime  @updatedAt
 
   @@unique([providerId, accountId])
+  @@index([userId])
   @@map("auth_accounts")
 }
 
@@ -91,6 +93,7 @@ model AuthVerification {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
+  @@index([identifier])
   @@map("auth_verifications")
 }
 
@@ -117,7 +120,7 @@ model Subscription {
   reminderRules ReminderRule[]
 
   @@unique([userId, name])
-  @@index([userId])
+  @@index([userId, createdAt(sort: Desc)])
   @@index([nextRenewalAt])
   @@map("subscriptions")
 }

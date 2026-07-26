@@ -3,77 +3,80 @@
 @tailwind utilities;
 
 @layer base {
+  /* Ink & stone palette — warm neutral greys with a near-black accent.
+     Monochrome primary (ink on light, porcelain on dark) keeps interactive
+     elements authoritative without leaning on any "brand" hue. */
   :root {
-    --background: 220 18% 96%;
-    --foreground: 226 28% 11%;
+    --background: 40 14% 97%;
+    --foreground: 24 12% 10%;
 
-    --muted: 220 14% 91%;
-    --muted-foreground: 220 10% 46%;
+    --muted: 40 10% 92%;
+    --muted-foreground: 25 6% 44%;
 
-    --accent: 224 16% 92%;
-    --accent-foreground: 226 28% 11%;
+    --accent: 40 10% 92%;
+    --accent-foreground: 24 12% 10%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 226 28% 11%;
+    --popover-foreground: 24 12% 10%;
 
-    --border: 220 13% 88%;
-    --input: 220 13% 88%;
+    --border: 38 9% 87%;
+    --input: 38 9% 87%;
 
     --card: 0 0% 100%;
-    --card-foreground: 226 28% 11%;
+    --card-foreground: 24 12% 10%;
 
-    --primary: 238 76% 60%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 24 12% 12%;
+    --primary-foreground: 40 20% 98%;
 
-    --secondary: 224 16% 92%;
-    --secondary-foreground: 226 28% 11%;
+    --secondary: 40 10% 92%;
+    --secondary-foreground: 24 12% 10%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 0 60% 46%;
     --destructive-foreground: 0 0% 100%;
 
-    --ring: 238 76% 60%;
+    --ring: 24 12% 12%;
 
     --radius: 0.875rem;
 
-    --success: 158 64% 40%;
+    --success: 160 45% 34%;
     --success-foreground: 0 0% 100%;
-    --warning: 36 90% 50%;
+    --warning: 34 80% 44%;
     --warning-foreground: 0 0% 100%;
   }
 
   .dark {
-    --background: 230 22% 7%;
-    --foreground: 220 18% 94%;
+    --background: 24 10% 6%;
+    --foreground: 40 12% 93%;
 
-    --muted: 230 16% 14%;
-    --muted-foreground: 220 10% 58%;
+    --muted: 26 8% 13%;
+    --muted-foreground: 30 6% 58%;
 
-    --accent: 230 16% 16%;
-    --accent-foreground: 220 18% 94%;
+    --accent: 26 8% 15%;
+    --accent-foreground: 40 12% 93%;
 
-    --popover: 230 20% 9%;
-    --popover-foreground: 220 18% 94%;
+    --popover: 24 10% 8%;
+    --popover-foreground: 40 12% 93%;
 
-    --border: 230 14% 18%;
-    --input: 230 14% 18%;
+    --border: 26 8% 17%;
+    --input: 26 8% 17%;
 
-    --card: 230 18% 11%;
-    --card-foreground: 220 18% 94%;
+    --card: 26 9% 10%;
+    --card-foreground: 40 12% 93%;
 
-    --primary: 238 82% 72%;
-    --primary-foreground: 230 26% 5%;
+    --primary: 40 16% 92%;
+    --primary-foreground: 24 12% 8%;
 
-    --secondary: 230 16% 14%;
-    --secondary-foreground: 220 18% 94%;
+    --secondary: 26 8% 13%;
+    --secondary-foreground: 40 12% 93%;
 
-    --destructive: 0 62% 50%;
+    --destructive: 0 55% 55%;
     --destructive-foreground: 0 0% 100%;
 
-    --ring: 238 82% 72%;
+    --ring: 40 16% 92%;
 
-    --success: 158 64% 46%;
+    --success: 160 40% 52%;
+    --warning: 36 75% 58%;
     --success-foreground: 0 0% 100%;
-    --warning: 36 90% 56%;
     --warning-foreground: 0 0% 100%;
   }
 
@@ -85,7 +88,43 @@
     @apply bg-background text-foreground antialiased;
     overflow-x: hidden;
     font-feature-settings: "rlig" 1, "calt" 1;
-    font-family: var(--font-sans, "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+    /* System font stack — zero network fetch at build/runtime (next/font/google
+       previously broke offline builds), and native rendering on every OS. */
+    font-family:
+      -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial,
+      "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    /* Subtle vertical wash gives the flat background depth without banding. */
+    background-image: linear-gradient(
+      180deg,
+      hsl(var(--primary) / 0.03) 0%,
+      transparent 220px
+    );
+  }
+
+  /* Slim, theme-aware scrollbars (WebKit + Firefox) */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: hsl(var(--border));
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: hsl(var(--muted-foreground) / 0.5);
   }
 
   /* Smooth scrolling */
@@ -169,5 +208,16 @@
 
   .section-card {
     @apply rounded-2xl border border-border/40 bg-card/70 backdrop-blur-sm p-6 shadow-sm;
+  }
+
+  /* Semantic status text that stays readable in both themes. The raw
+     `text-amber-600` / `text-emerald-600` utilities disappear against the
+     dark background, so components use these tokens instead. */
+  .text-due-soon {
+    @apply text-amber-800 dark:text-amber-300;
+  }
+
+  .text-essential {
+    @apply text-emerald-800 dark:text-emerald-300;
   }
 }

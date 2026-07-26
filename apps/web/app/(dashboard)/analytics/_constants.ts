@@ -18,15 +18,9 @@ import { SUBSCRIPTION_CATEGORIES } from "@/lib/subscriptions/constants";
 export { SUBSCRIPTION_CATEGORIES };
 
 // ---------------------------------------------------------------------------
-// Monthly normalisation factors
+// Monthly normalisation factors (shared with mobile via @billow/utils)
 // ---------------------------------------------------------------------------
-export const MONTHLY_FACTORS: Record<string, number> = {
-  monthly: 1,
-  quarterly: 1 / 3,
-  semiannual: 1 / 6,
-  annual: 1 / 12,
-  custom: 1,
-};
+export { MONTHLY_FACTORS } from '@billow/utils';
 
 // ---------------------------------------------------------------------------
 // Category look-ups
@@ -62,15 +56,18 @@ export const CATEGORY_TRANSLATION_KEYS: Record<string, TranslationKeys<"common">
 // ---------------------------------------------------------------------------
 // Donut-chart constants
 // ---------------------------------------------------------------------------
+// Desaturated editorial palette (steel blue / sage / terracotta / ochre /
+// slate) — differentiated by hue but uniformly muted so the donut reads as
+// one composed graphic instead of a neon pie.
 export const CHART_COLORS = [
-  "#6366F1",
-  "#22D3EE",
-  "#F97316",
-  "#A855F7",
-  "#EC4899",
-  "#14B8A6",
-  "#38BDF8",
-  "#FACC15",
+  "#4A6FA5", // steel blue
+  "#6B8F71", // sage
+  "#C07856", // terracotta
+  "#C9A227", // ochre
+  "#8B7D9B", // dusty violet
+  "#5C8A8A", // muted teal
+  "#A5636F", // rosewood
+  "#8A8578", // warm grey
 ];
 
 export const CHART_VIEWBOX_SIZE = 320;
@@ -89,7 +86,7 @@ export const CHART_SEGMENT_STROKE_COLOR = "rgba(15, 23, 42, 0.18)";
 export const TREND_CHART_VIEWBOX = { width: 720, height: 320 } as const;
 export const TREND_CHART_PADDING = { top: 32, right: 32, bottom: 56, left: 56 } as const;
 export const TREND_CHART_GRADIENT_ID = "spend-trend-gradient";
-export const TREND_CHART_LINE_COLOR = "#6366F1";
+export const TREND_CHART_LINE_COLOR = "#4A6FA5";
 
 // ---------------------------------------------------------------------------
 // Timeframe

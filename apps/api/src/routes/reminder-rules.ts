@@ -35,39 +35,6 @@ const reminderRuleRoutes: FastifyPluginAsync = async (fastify) => {
     return rows[0];
   };
 
-  const getReminderRuleForUser = async (
-    id: string,
-    userId: string,
-  ): Promise<ReminderRuleRow | undefined> => {
-    // Join through subscriptions so callers can only fetch rules attached to
-    // their own subscriptions.
-    const query = `
-      SELECT ${reminderRuleColumnsAliased}
-      FROM reminder_rules
-      JOIN subscriptions ON subscriptions.id = reminder_rules.subscription_id
-      WHERE reminder_rules.id = $1 AND subscriptions.user_id = $2
-      LIMIT 1
-    `;
-    const { rows } = await pool.query<ReminderRuleRow>(query, [id, userId]);
-    return rows[0];
-  };
-
-  const getLatestReminderRuleForSubscription = async (
-    subscriptionId: string,
-    userId: string,
-  ): Promise<ReminderRuleRow | undefined> => {
-    const query = `
-      SELECT ${reminderRuleColumnsAliased}
-      FROM reminder_rules
-      JOIN subscriptions ON subscriptions.id = reminder_rules.subscription_id
-      WHERE reminder_rules.subscription_id = $1 AND subscriptions.user_id = $2
-      ORDER BY reminder_rules.created_at DESC
-      LIMIT 1
-    `;
-    const { rows } = await pool.query<ReminderRuleRow>(query, [subscriptionId, userId]);
-    return rows[0];
-  };
-
   fastify.get('/reminder-rules', async (request, reply) => {
     const userId = await requireUserId(request, reply);
     if (!userId) return;
@@ -180,14 +147,24 @@ const reminderRuleRoutes: FastifyPluginAsync = async (fastify) => {
     }
     const subscription = mapRowToSubscription(subscriptionRow);
 
-    let ruleRow: ReminderRuleRow | undefined;
-    if (payload.reminderRuleId) {
-      ruleRow = await getReminderRuleForUser(payload.reminderRuleId, userId);
-    }
-
-    if (!ruleRow) {
-      ruleRow = await getLatestReminderRuleForSubscription(subscription.id, userId);
-    }
+    // One query resolves the rule: it prefers the explicitly requested rule id
+    // (when provided and owned by the caller) and otherwise falls back to the
+    // subscription's latest rule — replacing two sequential lookups.
+    const ruleQuery = `
+      SELECT ${reminderRuleColumnsAliased}
+      FROM reminder_rules
+      JOIN subscriptions ON subscriptions.id = reminder_rules.subscription_id
+      WHERE subscriptions.user_id = $1
+        AND (reminder_rules.subscription_id = $2 OR reminder_rules.id = $3)
+      ORDER BY (reminder_rules.id = $3) DESC, reminder_rules.created_at DESC
+      LIMIT 1
+    `;
+    const ruleResult = await pool.query<ReminderRuleRow>(ruleQuery, [
+      userId,
+      subscription.id,
+      payload.reminderRuleId ?? null,
+    ]);
+    const ruleRow: ReminderRuleRow | undefined = ruleResult.rows[0];
 
     const rule: ReminderRuleRecord | undefined = ruleRow ? mapReminderRuleRow(ruleRow) : undefined;
 

@@ -7,19 +7,13 @@ import Svg, { Circle, G } from 'react-native-svg';
 import { api } from '@/lib/api';
 import { getCategoryLabel, useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
-import { convertCurrency, formatCurrency, getDaysUntilRenewal, formatDate } from '@/lib/utils';
+import { convertCurrency, formatCurrency, getDaysUntilRenewal, formatDate, MONTHLY_FACTORS } from '@/lib/utils';
 import { useSettingsStore } from '@/store/settings';
 
 type TimeframeValue = 'month' | 'year' | 'all';
 
-const MONTHLY_FACTORS: Record<string, number> = {
-  monthly: 1,
-  quarterly: 1 / 3,
-  semiannual: 1 / 6,
-  annual: 1 / 12,
-};
-
-const CATEGORY_COLORS = ['#6366f1', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#64748b'];
+// Desaturated editorial palette shared with web analytics (CHART_COLORS).
+const CATEGORY_COLORS = ['#4A6FA5', '#6B8F71', '#C07856', '#C9A227', '#8B7D9B', '#5C8A8A', '#A5636F', '#8A8578'];
 
 function getTimeframeMultiplier(tf: TimeframeValue): number {
   switch (tf) {

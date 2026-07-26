@@ -93,7 +93,7 @@ export const FilterBar = ({
         </button>
       </div>
     </div>
-    <Button onClick={onToggleForm} aria-expanded={isFormOpen} size="sm" className="sm:self-end">
+    <Button onClick={onToggleForm} aria-expanded={isFormOpen} size="sm" className="w-full sm:w-auto sm:self-end">
       {isFormOpen
         ? translateHome('closeForm', 'Close form')
         : translateCommon('addSubscription', 'Add subscription')}
